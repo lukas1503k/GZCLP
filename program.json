@@ -51,7 +51,7 @@
           "label": "T2"
         },
         {
-          "exerciseId": "barbell_row",
+          "exerciseId": "seated_cable_row",
           "tier": "T3",
           "label": "T3a"
         },
@@ -61,7 +61,7 @@
           "label": "T3b"
         },
         {
-          "exerciseId": "leg_press",
+          "exerciseId": "v_squat",
           "tier": "T3",
           "label": "T3c"
         }
@@ -111,7 +111,7 @@
           "label": "T2"
         },
         {
-          "exerciseId": "barbell_row",
+          "exerciseId": "seated_cable_row",
           "tier": "T3",
           "label": "T3a"
         },
@@ -121,7 +121,7 @@
           "label": "T3b"
         },
         {
-          "exerciseId": "leg_press",
+          "exerciseId": "v_squat",
           "tier": "T3",
           "label": "T3c"
         }
@@ -193,6 +193,22 @@
       "warmup": true,
       "plates": false
     },
+    "seated_cable_row": {
+      "id": "seated_cable_row",
+      "name": "Seated cable row",
+      "type": "machine",
+      "startingWeight": {
+        "T3": null
+      },
+      "alternatives": [
+        "barbell_row",
+        "dumbbell_row"
+      ],
+      "increment": 5,
+      "smallIncrement": null,
+      "warmup": true,
+      "plates": false
+    },
     "barbell_row": {
       "id": "barbell_row",
       "name": "Barbell row",
@@ -200,6 +216,11 @@
       "startingWeight": {
         "T3": 95
       },
+      "alternatives": [
+        "seated_cable_row",
+        "dumbbell_row"
+      ],
+      "library": true,
       "increment": 5,
       "smallIncrement": null,
       "warmup": true,
@@ -255,6 +276,23 @@
       "warmup": true,
       "plates": true
     },
+    "v_squat": {
+      "id": "v_squat",
+      "name": "V squat",
+      "type": "machine",
+      "startingWeight": {
+        "T3": null
+      },
+      "alternatives": [
+        "leg_press",
+        "hack_squat",
+        "bulgarian_split_squat"
+      ],
+      "increment": 10,
+      "smallIncrement": null,
+      "warmup": true,
+      "plates": false
+    },
     "leg_press": {
       "id": "leg_press",
       "name": "Leg press",
@@ -263,9 +301,11 @@
         "T3": null
       },
       "alternatives": [
+        "v_squat",
         "hack_squat",
         "bulgarian_split_squat"
       ],
+      "library": true,
       "increment": 10,
       "smallIncrement": null,
       "warmup": true,
@@ -388,6 +428,7 @@
         "T3": null
       },
       "alternatives": [
+        "v_squat",
         "leg_press",
         "bulgarian_split_squat"
       ],
@@ -405,6 +446,7 @@
         "T3": null
       },
       "alternatives": [
+        "v_squat",
         "leg_press",
         "hack_squat"
       ],

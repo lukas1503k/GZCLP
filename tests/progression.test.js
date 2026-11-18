@@ -303,9 +303,11 @@ test("T3 weighted: last set >= 25 -> + increment; 24 -> unchanged", () => {
   assert.equal(change(r, "lat_pulldown", "T3").kind, "same");
   assert.equal(change(r, "lat_pulldown", "T3").success, true);
   assert.equal(change(r, "lat_pulldown", "T3").message, "Next: same weight (100 lb)");
-  r = doDay(fresh(), "B1", { T3a: [12, 10, 30] });
-  assert.equal(lift(r.state, "barbell_row", "T3").weight, 100);
-  assert.equal(change(r, "barbell_row", "T3").success, false);
+  const f = fresh();
+  const row = { ...f, lifts: { ...f.lifts, seated_cable_row: { T3: { ...f.lifts.seated_cable_row.T3, weight: 100, stageStartWeight: 100 } } } };
+  r = doDay(row, "B1", { T3a: [12, 10, 30] });
+  assert.equal(lift(r.state, "seated_cable_row", "T3").weight, 105);
+  assert.equal(change(r, "seated_cable_row", "T3").success, false);
 });
 
 test("T3 with no weight set yet changes nothing", () => {
@@ -426,17 +428,17 @@ test("RDL: reps past 12 still count as 12; incomplete sets block progress", () =
   assert.equal(lift(r.state, "rdl", "T3").repTarget, 9);
 });
 
-test("leg press: standard T3 on B days, +10 lb when the AMRAP hits 25", () => {
+test("V squat: standard T3 on B days, +10 lb when the AMRAP hits 25", () => {
   const s = fresh();
   const slot = buildSlot(s, program, "B1", 4);
-  assert.equal(slot.exerciseId, "leg_press");
+  assert.equal(slot.exerciseId, "v_squat");
   assert.equal(slot.weight, null);
   assert.equal(slot.scheme, "3×15");
-  const set = { ...s, lifts: { ...s.lifts, leg_press: { T3: { ...s.lifts.leg_press.T3, weight: 200, stageStartWeight: 200 } } } };
+  const set = { ...s, lifts: { ...s.lifts, v_squat: { T3: { ...s.lifts.v_squat.T3, weight: 200, stageStartWeight: 200 } } } };
   let r = doDay(set, "B2", { T3c: [15, 15, 25] });
-  assert.equal(lift(r.state, "leg_press", "T3").weight, 210);
+  assert.equal(lift(r.state, "v_squat", "T3").weight, 210);
   r = doDay(set, "B2", { T3c: [15, 15, 24] });
-  assert.equal(lift(r.state, "leg_press", "T3").weight, 200);
+  assert.equal(lift(r.state, "v_squat", "T3").weight, 200);
 });
 
 test("plates:false exercise in a T1 slot: reset weights are not rounded to the bar/plates", () => {

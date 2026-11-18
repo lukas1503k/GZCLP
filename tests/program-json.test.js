@@ -25,9 +25,9 @@ test("shipped program.json matches SPEC §2", () => {
   const table = Object.fromEntries(program.rotation.map((d) => [d, program.days[d].slots.map((s) => `${s.label}:${s.exerciseId}:${s.tier}`)]));
   assert.deepEqual(table, {
     A1: ["T1:squat:T1", "T2:bench:T2", "T3a:rdl:T3", "T3b:lat_pulldown:T3", "T3c:hanging_leg_raise:T3"],
-    B1: ["T1:ohp:T1", "T2:deadlift:T2", "T3a:barbell_row:T3", "T3b:barbell_curl:T3", "T3c:leg_press:T3"],
+    B1: ["T1:ohp:T1", "T2:deadlift:T2", "T3a:seated_cable_row:T3", "T3b:barbell_curl:T3", "T3c:v_squat:T3"],
     A2: ["T1:bench:T1", "T2:squat:T2", "T3a:rdl:T3", "T3b:lat_pulldown:T3", "T3c:hanging_leg_raise:T3"],
-    B2: ["T1:deadlift:T1", "T2:ohp:T2", "T3a:barbell_row:T3", "T3b:barbell_curl:T3", "T3c:leg_press:T3"],
+    B2: ["T1:deadlift:T1", "T2:ohp:T2", "T3a:seated_cable_row:T3", "T3b:barbell_curl:T3", "T3c:v_squat:T3"],
   });
   const ex = program.exercises;
   assert.deepEqual(ex.squat.startingWeight, { T1: 245, T2: 185 });
@@ -35,6 +35,8 @@ test("shipped program.json matches SPEC §2", () => {
   assert.deepEqual(ex.bench.startingWeight, { T1: 145, T2: 110 });
   assert.deepEqual(ex.ohp.startingWeight, { T1: 100, T2: 75 });
   assert.equal(ex.barbell_row.startingWeight.T3, 95);
+  assert.deepEqual([ex.seated_cable_row.type, ex.seated_cable_row.increment, ex.seated_cable_row.startingWeight.T3, ex.seated_cable_row.plates], ["machine", 5, null, false]);
+  assert.deepEqual(ex.seated_cable_row.alternatives, ["barbell_row", "dumbbell_row"]);
   assert.equal(ex.lat_pulldown.startingWeight.T3, 100);
   assert.equal(ex.barbell_curl.startingWeight.T3, null);
   assert.deepEqual([ex.squat.increment, ex.deadlift.increment, ex.bench.increment, ex.ohp.increment], [10, 10, 5, 5]);
@@ -43,13 +45,15 @@ test("shipped program.json matches SPEC §2", () => {
   assert.equal(ex.hanging_leg_raise.startingRepTarget, 10);
   assert.equal(ex.lat_pulldown.plates, false);
   assert.equal(ex.hanging_leg_raise.plates, false);
-  for (const id of ["front_squat", "incline_bench", "dumbbell_row", "chin_up", "stiff_leg_deadlift", "good_morning", "hack_squat", "bulgarian_split_squat"]) assert.equal(ex[id].library, true, id);
+  for (const id of ["front_squat", "incline_bench", "dumbbell_row", "chin_up", "stiff_leg_deadlift", "good_morning", "hack_squat", "bulgarian_split_squat", "barbell_row", "leg_press"]) assert.equal(ex[id].library, true, id);
   assert.equal(ex.rdl.library, undefined, "RDL is in the program now");
   assert.deepEqual(ex.rdl.progression, { type: "double", sets: 3, minReps: 8, maxReps: 12, hint: "Stop with ~2 reps in reserve" });
   assert.deepEqual([ex.rdl.increment, ex.rdl.startingWeight.T3], [10, null]);
   assert.deepEqual(ex.rdl.alternatives, ["stiff_leg_deadlift", "good_morning"]);
   assert.deepEqual([ex.leg_press.type, ex.leg_press.increment, ex.leg_press.startingWeight.T3, ex.leg_press.progression], ["machine", 10, null, undefined]);
-  assert.deepEqual(ex.leg_press.alternatives, ["hack_squat", "bulgarian_split_squat"]);
+  assert.deepEqual(ex.leg_press.alternatives, ["v_squat", "hack_squat", "bulgarian_split_squat"]);
+  assert.deepEqual([ex.v_squat.type, ex.v_squat.increment, ex.v_squat.startingWeight.T3, ex.v_squat.progression], ["machine", 10, null, undefined]);
+  assert.deepEqual(ex.v_squat.alternatives, ["leg_press", "hack_squat", "bulgarian_split_squat"]);
   assert.equal(ex.dumbbell_row.type, "machine");
   assert.equal(ex.dumbbell_row.plates, false);
   assert.equal(ex.chin_up.type, "bodyweight");

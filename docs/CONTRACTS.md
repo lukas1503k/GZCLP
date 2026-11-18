@@ -10,7 +10,7 @@ Where `docs/SPEC.md` and this file disagree on names or shapes, this file wins.
 - **Stages are 1-based** (1, 2, 3). Tier keys are the strings `"T1"`, `"T2"`, `"T3"`.
 - Logic functions **never mutate their inputs**; they return new objects (deep-clone what you change; `structuredClone` is available in Node 17+ and browsers).
 - Weights are pounds (numbers). `null` weight = "not set yet" (needs prompt) for weighted lifts, or "no weight" for bodyweight lifts.
-- Ids: exercise ids are snake_case strings from `program.json` (`squat`, `bench`, `ohp`, `deadlift`, `lat_pulldown`, `barbell_row`, `barbell_curl`, `hanging_leg_raise`, plus library exercises such as `rdl`). Custom exercise ids are prefixed `custom_`.
+- Ids: exercise ids are snake_case strings from `program.json` (`squat`, `bench`, `ohp`, `deadlift`, `lat_pulldown`, `seated_cable_row`, `barbell_curl`, `hanging_leg_raise`, `v_squat`, `rdl`, plus library exercises such as `barbell_row` and `leg_press`). Custom exercise ids are prefixed `custom_`.
 
 ## 1. File ownership
 
