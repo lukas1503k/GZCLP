@@ -8,6 +8,7 @@ import { numberStepper, confirmDialog, showToast } from "../components/dialog.js
 
 // UI-only memory across re-renders.
 let overrideKey = null;
+let restAddKey = null;
 let importPreview = null; // { fileName, text, result }
 let rootRef = null;
 let ctxRef = null;
@@ -125,6 +126,53 @@ function timerSection(ctx) {
     toggleRow({ label: "Sound", description: "Beep when rest is over.", checked: !!st.sound, onToggle: (v) => ctx.actions.updateSettings({ sound: v }) }),
     toggleRow({ label: "Vibration", description: "Not supported on iPhone.", checked: !!st.vibration, onToggle: (v) => ctx.actions.updateSettings({ vibration: v }) }),
   );
+}
+
+function exerciseRestSection(ctx) {
+  const st = ctx.state.settings;
+  const overrides = st.restOverrides || {};
+  const keys = usedLiftKeys(ctx);
+  const labelOf = (k) => `${exerciseOf(ctx, k.split(":")[0]).name} · ${k.split(":")[1]}`;
+  const save = (next) => ctx.actions.updateSettings({ restOverrides: next });
+
+  const rows = Object.keys(overrides).map((k) => {
+    const tier = k.split(":")[1];
+    const row = numberRow({
+      label: labelOf(k), description: `${tier} default is ${st.rest?.[tier] ?? "?"} sec`,
+      value: overrides[k], unit: "sec", step: 15, min: 0, max: 900,
+      onCommit: (n) => save({ ...overrides, [k]: n }),
+    });
+    row.appendChild(h("button", {
+      type: "button", class: "btn btn-ghost btn-small", "aria-label": `Remove rest override for ${labelOf(k)}`,
+      onClick: () => { const { [k]: _, ...rest } = overrides; save(rest); },
+    }, "Remove"));
+    return row;
+  });
+
+  const available = keys.filter((k) => !(k.key in overrides));
+  let add = null;
+  if (available.length) {
+    if (!restAddKey || !available.some((k) => k.key === restAddKey)) restAddKey = available[0].key;
+    add = h("div", { class: "rest-add" },
+      selectField({
+        label: "Add an exercise", value: restAddKey,
+        options: available.map((k) => ({ value: k.key, label: labelOf(k.key) })),
+        onChange: (v) => { restAddKey = v; },
+      }),
+      h("button", {
+        type: "button", class: "btn btn-secondary btn-block",
+        onClick: () => {
+          const tier = restAddKey.split(":")[1];
+          save({ ...overrides, [restAddKey]: st.rest?.[tier] ?? 90 });
+          showToast(`Set the rest time for ${labelOf(restAddKey)} above.`);
+        },
+      }, "Add override"));
+  }
+
+  return section("Per-exercise rest",
+    h("p", { class: "setting-desc" }, "Give one exercise its own rest after working sets, instead of its tier's rest."),
+    rows.length ? rows : h("p", { class: "muted" }, "No overrides. Every exercise uses its tier's rest."),
+    add);
 }
 
 function overrideSection(ctx) {
@@ -341,6 +389,7 @@ export function render(root, ctx) {
     h("header", { class: "screen-header" }, h("div", { class: "title-block" }, h("h1", {}, "Settings"))),
     platesSection(ctx),
     timerSection(ctx),
+    exerciseRestSection(ctx),
     overrideSection(ctx),
     substitutionSection(ctx),
     customExerciseSection(ctx),

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  buildSlot, buildWorkout, logSet, clearSet, toggleWarmup, allSetsDone, nextSet, describeSet,
+  buildSlot, buildWorkout, logSet, clearSet, toggleWarmup, allSetsDone, nextSet, describeSet, restSecondsFor,
 } from "../src/logic/workout.js";
 import { ensureLifts, applyOverride } from "../src/logic/session.js";
 
@@ -101,4 +101,14 @@ test("requestedWeight carries the raw lift weight; differs from weight when not 
   assert.equal(plain.requestedWeight, plain.weight);
   assert.equal(buildSlot(fresh(), program, "B1", 3).requestedWeight, null);
   assert.equal(buildSlot(fresh(), program, "A1", 3).requestedWeight, null);
+});
+
+test("restSecondsFor: per-exercise override wins over the tier rest, scoped to exercise + tier", () => {
+  const settings = { rest: { T1: 180, T2: 120, T3: 75, warmup: 60 }, restOverrides: { "barbell_curl:T3": 120 } };
+  assert.equal(restSecondsFor(settings, "barbell_curl", "T3"), 120);
+  assert.equal(restSecondsFor(settings, "barbell_row", "T3"), 75);
+  assert.equal(restSecondsFor(settings, "barbell_curl", "T2"), 120); // falls back to T2 rest
+  assert.equal(restSecondsFor({ ...settings, restOverrides: { "squat:T1": 240 } }, "squat", "T2"), 120);
+  assert.equal(restSecondsFor({ ...settings, restOverrides: { "barbell_curl:T3": 0 } }, "barbell_curl", "T3"), 0);
+  assert.equal(restSecondsFor({ rest: settings.rest }, "barbell_curl", "T3"), 75); // no restOverrides key
 });

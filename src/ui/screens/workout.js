@@ -2,7 +2,7 @@
 
 import { h, mount, formatDate, fmtNum } from "../dom.js";
 import { plateConfig, plateBreakdown } from "../../logic/plates.js";
-import { allSetsDone, nextSet } from "../../logic/workout.js";
+import { allSetsDone, nextSet, restSecondsFor } from "../../logic/workout.js";
 import { formatRemaining } from "../../services/timer.js";
 import { weightLabel, plateBadge } from "../components/plateBadge.js";
 import { createSetButton } from "../components/setButton.js";
@@ -132,7 +132,7 @@ function renderSlot(ctx, workout, slot, cfg, next) {
   const exercise = exerciseOf(ctx, slot.exerciseId);
   const bodyweight = exercise.type === "bodyweight";
   const needsWeight = !bodyweight && slot.weight == null;
-  const restSec = ctx.state.settings?.rest?.[slot.tier];
+  const restSec = restSecondsFor(ctx.state.settings, slot.exerciseId, slot.tier);
   const success = slot.sets.length && slot.sets.every((x) => x.done && x.reps >= x.target);
   const allDone = slot.sets.every((x) => x.done);
 

@@ -4,7 +4,7 @@
 import { VERSION } from "./version.js";
 import { loadProgram, effectiveProgram } from "./logic/program.js";
 import { ensureLifts, finishWorkout, undoLastWorkout, applyOverride, setSubstitution, addCustomExercise } from "./logic/session.js";
-import { buildWorkout, buildSlot, logSet, clearSet, toggleWarmup, allSetsDone, nextSet, describeSet } from "./logic/workout.js";
+import { buildWorkout, buildSlot, logSet, clearSet, toggleWarmup, allSetsDone, nextSet, describeSet, restSecondsFor } from "./logic/workout.js";
 import { resolveDecision } from "./logic/progression.js";
 import { nextDayId } from "./logic/rotation.js";
 import { defaultState } from "./state/schema.js";
@@ -95,7 +95,7 @@ const actions = {
     commit({ ...state, inProgress: workout });
     if (wasDone || allSetsDone(workout)) return;
     const slot = workout.slots[slotIndex];
-    startRest(state.settings.rest[slot.tier], {
+    startRest(restSecondsFor(state.settings, slot.exerciseId, slot.tier), {
       exerciseId: slot.exerciseId, slotIndex, setIndex, kind: "working",
       nextLabel: describeSet(workout, program, nextSet(workout)),
     });

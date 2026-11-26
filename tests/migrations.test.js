@@ -49,6 +49,7 @@ test("v0 migration fills other missing top-level defaults", () => {
   assert.equal(s.rotationIndex, 0);
   assert.equal(s.settings.sound, false);
   assert.deepEqual(s.settings.rest, { T1: 200, T2: 120, T3: 75, warmup: 60 });
+  assert.deepEqual(s.settings.restOverrides, {});
   assert.deepEqual(validateState(s).errors, []);
 });
 
@@ -104,4 +105,12 @@ test("validateState requires slot.warmups to be an array and accepts optional re
   const { errors } = validateState(s);
   assert.ok(errors.includes("workouts[0].slots[0].requestedWeight must be a number or null"), errors.join("\n"));
   assert.ok(errors.includes("workouts[0].slots[0].warmups must be an array"), errors.join("\n"));
+});
+
+test("v1 state without restOverrides gets an empty map; existing overrides are kept", () => {
+  const base = migrate({ lifts: {}, settings: {} });
+  delete base.settings.restOverrides;
+  assert.deepEqual(migrate(base).settings.restOverrides, {});
+  base.settings.restOverrides = { "barbell_curl:T3": 120 };
+  assert.deepEqual(migrate(base).settings.restOverrides, { "barbell_curl:T3": 120 });
 });

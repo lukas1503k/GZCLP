@@ -7,6 +7,7 @@ export const NOW = Date.UTC(2026, 10, 9, 17, 30); // fixed "today" for reproduci
 const settings = () => ({
   smallIncrements: false, smallPlates: false, barWeight: 45,
   rest: { T1: 180, T2: 120, T3: 75, warmup: 60 },
+  restOverrides: {},
   warmupStartsTimer: false, sound: true, vibration: true,
 });
 

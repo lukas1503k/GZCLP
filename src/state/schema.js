@@ -17,6 +17,7 @@ export function defaultSettings(programDefaults = {}) {
     smallPlates: false,
     barWeight: isNum(d.barWeight) ? d.barWeight : FALLBACK_DEFAULTS.barWeight,
     rest: { T1: rest.T1, T2: rest.T2, T3: rest.T3, warmup: rest.warmup },
+    restOverrides: {},
     warmupStartsTimer: false,
     sound: true,
     vibration: true,
@@ -104,6 +105,13 @@ function checkSettings(c, s, path) {
   if (c.object(s.rest, `${path}.rest`)) {
     for (const k of ["T1", "T2", "T3", "warmup"]) {
       if (!isNum(s.rest[k]) || s.rest[k] < 0) c.fail(`${path}.rest.${k}`, "must be a number >= 0");
+    }
+  }
+  if (s.restOverrides !== undefined && c.object(s.restOverrides, `${path}.restOverrides`)) {
+    for (const [k, v] of Object.entries(s.restOverrides)) {
+      const kp = key(`${path}.restOverrides`, k);
+      if (!/^[^:]+:T[123]$/.test(k)) c.fail(kp, 'key must look like "exerciseId:T1|T2|T3"');
+      if (!isNum(v) || v < 0) c.fail(kp, "must be a number >= 0");
     }
   }
   c.boolean(s.warmupStartsTimer, `${path}.warmupStartsTimer`);

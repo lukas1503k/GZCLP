@@ -4,7 +4,7 @@
 
 import { SCENARIOS } from "./fixtures.js";
 import { loadProgram, effectiveProgram } from "../../logic/program.js";
-import { logSet, clearSet, toggleWarmup, buildWorkout, nextSet, describeSet, allSetsDone } from "../../logic/workout.js";
+import { logSet, clearSet, toggleWarmup, buildWorkout, nextSet, describeSet, allSetsDone, restSecondsFor } from "../../logic/workout.js";
 import { finishWorkout, undoLastWorkout, applyOverride, setSubstitution, addCustomExercise, ensureLifts } from "../../logic/session.js";
 import { resolveDecision } from "../../logic/progression.js";
 import { startTimer, adjustTimer, remainingMs } from "../../services/timer.js";
@@ -49,7 +49,7 @@ const actions = {
     fixture.state = { ...fixture.state, inProgress: workout };
     const slot = workout.slots[slotIndex];
     if (!allSetsDone(workout)) {
-      startRest(fixture.state.settings.rest[slot.tier], {
+      startRest(restSecondsFor(fixture.state.settings, slot.exerciseId, slot.tier), {
         exerciseId: slot.exerciseId, slotIndex, setIndex, kind: "working",
         nextLabel: describeSet(workout, program, nextSet(workout)),
       });

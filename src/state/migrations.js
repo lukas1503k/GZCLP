@@ -64,6 +64,7 @@ function normalize(state) {
       if (isPlainObject(slot) && slot.warmups === undefined) slot.warmups = [];
     }
   };
+  if (isPlainObject(state.settings) && state.settings.restOverrides === undefined) state.settings.restOverrides = {};
   if (Array.isArray(state.workouts)) state.workouts.forEach(fixWorkout);
   fixWorkout(state.inProgress);
 }

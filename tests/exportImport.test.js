@@ -97,7 +97,7 @@ function fixtureState() {
       context: { currentWeight: 100, stageStartWeight: 100 },
     }],
     settings: { smallIncrements: true, smallPlates: true, barWeight: 45,
-      rest: { T1: 200, T2: 120, T3: 75, warmup: 60 }, warmupStartsTimer: true, sound: false, vibration: true },
+      rest: { T1: 200, T2: 120, T3: 75, warmup: 60 }, restOverrides: { "barbell_curl:T3": 120 }, warmupStartsTimer: true, sound: false, vibration: true },
   };
 }
 
@@ -213,4 +213,18 @@ test("import of a hand-edited backup missing slot.warmups normalises to []", () 
   assert.equal(r.ok, true, r.error);
   assert.deepEqual(r.state.inProgress.slots[0].warmups, []);
   assert.deepEqual(r.state.workouts[0].slots[1].warmups, []);
+});
+
+test("validateState checks settings.restOverrides", () => {
+  const ok = fixtureState();
+  ok.settings.restOverrides = { "barbell_curl:T3": 120 };
+  assert.deepEqual(validateState(ok).errors, []);
+  const noKey = fixtureState();
+  delete noKey.settings.restOverrides;
+  assert.deepEqual(validateState(noKey).errors, []);
+  const bad = fixtureState();
+  bad.settings.restOverrides = { barbell_curl: 120, "barbell_row:T3": -5 };
+  const errs = validateState(bad).errors.join("\n");
+  assert.match(errs, /settings\.restOverrides\.barbell_curl key must look like/);
+  assert.match(errs, /settings\.restOverrides\["barbell_row:T3"\] must be a number >= 0/);
 });

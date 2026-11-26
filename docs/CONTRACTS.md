@@ -98,6 +98,7 @@ Settings = {
   smallPlates: false,             // add program.defaults.smallPlates (1.25) to the plate set
   barWeight: 45,
   rest: { T1: 180, T2: 120, T3: 75, warmup: 60 },
+  restOverrides: {},              // { [`${exerciseId}:${tier}`]: seconds } — per-exercise working-set rest; wins over rest[tier]
   warmupStartsTimer: false,
   sound: true,
   vibration: true
@@ -379,7 +380,7 @@ actions = {
   dismissSummary(),                             // only allowed when pendingDecisions is empty; navigates to workout
   timerAdjust(deltaSec), timerSkip(),
   setStartingWeight(exerciseId, tier, weight),  // override with reason "starting weight"; refreshes the slot in inProgress
-  updateSettings(patch),                        // shallow merge; `rest` merged one level deep
+  updateSettings(patch),                        // shallow merge; `rest` merged one level deep; `restOverrides` replaced whole
   overrideLift(exerciseId, tier, patch, reason),
   setSubstitution(dayId, slotIndex, exerciseIdOrNull),
   addCustomExercise({ name, type, startingWeight, increment }) -> id,

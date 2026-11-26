@@ -94,3 +94,13 @@ export function describeSet(workout, program, pointer) {
   const name = getExercise(program, slot.exerciseId).name;
   return `${name} · set ${pointer.setIndex + 1} of ${slot.sets.length}`;
 }
+
+/**
+ * Rest (seconds) after a working set of this exercise/tier: a per-exercise override
+ * (settings.restOverrides["exerciseId:tier"]) wins over the tier default (settings.rest[tier]).
+ */
+export function restSecondsFor(settings, exerciseId, tier) {
+  const o = settings?.restOverrides?.[`${exerciseId}:${tier}`];
+  if (typeof o === "number" && Number.isFinite(o) && o >= 0) return o;
+  return settings?.rest?.[tier];
+}

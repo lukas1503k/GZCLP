@@ -435,6 +435,8 @@
 .num-input { width: 96px; text-align: right; font-weight: 750; font-variant-numeric: tabular-nums; }
 .num-unit { color: var(--text-muted); font-size: var(--fs-sm); width: 2em; }
 
+.rest-add .btn { margin-top: 10px; }
+
 .sub-day { margin-top: 10px; }
 .sub-day-title { font-size: var(--fs-md); color: var(--text); margin-top: 8px; }
 .sub-day .field { margin-top: 8px; }
