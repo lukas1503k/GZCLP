@@ -10,7 +10,7 @@ Where `docs/SPEC.md` and this file disagree on names or shapes, this file wins.
 - **Stages are 1-based** (1, 2, 3). Tier keys are the strings `"T1"`, `"T2"`, `"T3"`.
 - Logic functions **never mutate their inputs**; they return new objects (deep-clone what you change; `structuredClone` is available in Node 17+ and browsers).
 - Weights are pounds (numbers). `null` weight = "not set yet" (needs prompt) for weighted lifts, or "no weight" for bodyweight lifts.
-- Ids: exercise ids are snake_case strings from `program.json` (`squat`, `bench`, `ohp`, `deadlift`, `lat_pulldown`, `barbell_row`, `barbell_curl`, `hanging_leg_raise`, plus library exercises such as `rdl`). Custom exercise ids are prefixed `custom_`.
+- Ids: exercise ids are snake_case strings from `program.json` (`squat`, `bench`, `ohp`, `deadlift`, `lat_pulldown`, `seated_cable_row`, `barbell_curl`, `hanging_leg_raise`, `v_squat`, `rdl`, plus library exercises such as `barbell_row` and `leg_press`). Custom exercise ids are prefixed `custom_`.
 
 ## 1. File ownership
 
@@ -43,7 +43,7 @@ Where `docs/SPEC.md` and this file disagree on names or shapes, this file wins.
       "startingWeight": { "T1": 245, "T2": 185 },             // per tier; null = prompt on first use
       "increment": 10,                                          // lb added on success (any tier)
       "smallIncrement": null,                                   // lb used instead when settings.smallIncrements && settings.smallPlates (bench/ohp: 2.5)
-      "warmup": true,                                           // generate warm-ups when used as T1
+      "warmup": true,                                           // generate warm-ups (any tier; machines skip the empty-bar set)
       "plates": true                                            // show plate breakdown
     },
     "hanging_leg_raise": {
@@ -286,14 +286,14 @@ Substitution must never alter the original exercise's lift state or history (tes
 
 ### `src/state/schema.js`
 ```js
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 defaultSettings(programDefaults) -> Settings
 defaultState(programDefaults) -> State        // lifts {} (app calls ensureLifts), rotationIndex 0, workouts [], inProgress null, timer null, pendingDecisions [], program {substitutions:{}, customExercises:{}}
 validateState(obj) -> { ok: boolean, errors: string[] }   // structural validation used by import and load
 ```
 ### `src/state/migrations.js`
 ```js
-migrations: { [fromVersion]: (state) => state }   // migrations[0] upgrades v0 -> v1; migrations[1] is not defined (v1 is current)
+migrations: { [fromVersion]: (state) => state }   // migrations[0] upgrades v0 -> v1; migrations[1] v1 -> v2 (RDL slot inserted at A1/A2 index 2: shifts substitution keys and in-progress A-day slots); v2 is current
 migrate(raw) -> State                              // applies in order up to SCHEMA_VERSION; throws Error("newer schema version N; this app supports M") if raw.schemaVersion > SCHEMA_VERSION; missing schemaVersion = 0
 ```
 v0 (pre-release) = a state object with no `schemaVersion` and no `pendingDecisions`/`timer` fields; v0→v1 adds them with defaults. Include a test proving it.
