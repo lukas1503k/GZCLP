@@ -47,9 +47,9 @@ Where `docs/SPEC.md` and this file disagree on names or shapes, this file wins.
       "plates": true                                            // show plate breakdown
     },
     "hanging_leg_raise": {
-      "id": "hanging_leg_raise", "name": "Hanging leg raise", "type": "bodyweight",
-      "startingWeight": { "T3": null }, "startingRepTarget": 10,
-      "increment": 0, "smallIncrement": null, "warmup": false, "plates": false
+      "id": "hanging_leg_raise", "name": "Hanging leg raise", "type": "machine",   // weighted: dumbbell between the feet
+      "startingWeight": { "T3": null },
+      "increment": 5, "smallIncrement": null, "warmup": false, "plates": false
     },
     "rdl": { "id": "rdl", "name": "Romanian deadlift", "type": "barbell",
       "startingWeight": { "T1": null, "T2": null, "T3": null }, "increment": 10, "smallIncrement": null,

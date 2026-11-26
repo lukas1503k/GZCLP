@@ -58,7 +58,7 @@ test("full A1 scenario with persistence, rotation, undo and backup", () => {
   assert.equal(state.lifts.squat.T1.weight, 245);
   assert.equal(state.lifts.bench.T2.weight, 115);
   assert.equal(state.lifts.lat_pulldown.T3.weight, 105);
-  assert.equal(state.lifts.hanging_leg_raise.T3.repTarget, 12);
+  assert.equal(state.lifts.hanging_leg_raise.T3.weight, null); // weighted, no starting weight entered yet
   assert.equal(state.inProgress, null);
   assert.equal(nextDayId(program, state.rotationIndex), "B1");
   storage.save(state);

@@ -11,7 +11,7 @@
 - [ ] T1 stage 1 fail → stage 2 same weight; stage 2 fail → stage 3; stage 3 fail → reset decision with tested-5RM and Epley options; chosen path → stage 1 at round(0.85 × 5RM).
 - [ ] T2 3×10 fail → 3×8 → 3×6 → reset decision proposing `stageStartWeight + 15` with editable value; new `stageStartWeight` recorded.
 - [ ] T3 last set ≥ 25 → +5; 24 → unchanged.
-- [ ] Hanging leg raise last set ≥ 15 (target 10) → target 12.
+- [ ] Hanging leg raise (weighted) last set ≥ 25 → +5 lb; bodyweight lifts (e.g. chin-up) last set ≥ target + 5 → target + 2.
 - [ ] Manual override of weight/stage takes effect next workout and appears in history.
 - [ ] Substituting T2 Deadlift → RDL gives RDL independent state; Deadlift T1 unaffected.
 - [ ] Incomplete sets on finish are treated as failures after confirmation.

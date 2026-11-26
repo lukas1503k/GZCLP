@@ -241,12 +241,11 @@
     "hanging_leg_raise": {
       "id": "hanging_leg_raise",
       "name": "Hanging leg raise",
-      "type": "bodyweight",
+      "type": "machine",
       "startingWeight": {
         "T3": null
       },
-      "startingRepTarget": 10,
-      "increment": 0,
+      "increment": 5,
       "smallIncrement": null,
       "warmup": false,
       "plates": false

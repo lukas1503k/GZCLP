@@ -41,8 +41,9 @@ test("shipped program.json matches SPEC §2", () => {
   assert.equal(ex.barbell_curl.startingWeight.T3, null);
   assert.deepEqual([ex.squat.increment, ex.deadlift.increment, ex.bench.increment, ex.ohp.increment], [10, 10, 5, 5]);
   assert.deepEqual([ex.bench.smallIncrement, ex.ohp.smallIncrement], [2.5, 2.5]);
-  assert.equal(ex.hanging_leg_raise.type, "bodyweight");
-  assert.equal(ex.hanging_leg_raise.startingRepTarget, 10);
+  assert.equal(ex.hanging_leg_raise.type, "machine"); // weighted with a dumbbell between the feet
+  assert.equal(ex.hanging_leg_raise.startingWeight.T3, null);
+  assert.equal(ex.hanging_leg_raise.increment, 5);
   assert.equal(ex.lat_pulldown.plates, false);
   assert.equal(ex.hanging_leg_raise.plates, false);
   for (const id of ["front_squat", "incline_bench", "dumbbell_row", "chin_up", "stiff_leg_deadlift", "good_morning", "hack_squat", "bulgarian_split_squat", "barbell_row", "leg_press"]) assert.equal(ex[id].library, true, id);
@@ -81,7 +82,7 @@ test("validateProgram rejects broken programs", () => {
   rejects((p) => { delete p.exercises.squat.plates; }, /plates/);
   rejects((p) => { p.exercises.squat.startingWeight.T7 = 100; }, /not a known tier/);
   rejects((p) => { p.exercises.squat.startingWeight.T1 = -5; }, /startingWeight/);
-  rejects((p) => { delete p.exercises.hanging_leg_raise.startingRepTarget; }, /startingRepTarget/);
+  rejects((p) => { delete p.exercises.chin_up.startingRepTarget; }, /startingRepTarget/);
   rejects((p) => { p.tiers.T1.stages = []; }, /stages/);
   rejects((p) => { p.tiers.T1.stages[0].reps = 0; }, /stages\[0\]/);
   rejects((p) => { p.tiers.T1.reset.type = "magic"; }, /reset\.type/);
@@ -157,10 +158,11 @@ test("starting weights, thresholds, rep rules and stages come from program.json"
   p.tiers.T3.bodyweight.repTargetIncrement = 3;
   p.tiers.T3.bodyweight.amrapBonus = 2;
   p.tiers.T1.stages[0] = { sets: 4, reps: 4, amrap: true };
-  const s = runA1(p, {}, { T3b: [15, 15, 20], T3c: [10, 10, 12] });
+  p.days.A1.slots[4] = { exerciseId: "chin_up", tier: "T3", label: "T3c" }; // a bodyweight T3
+  const s = runA1(p, {}, { T3b: [15, 15, 20], T3c: [8, 8, 10] });
   assert.equal(s.lifts.squat.T1.weight, 310);
   assert.equal(s.lifts.lat_pulldown.T3.weight, 110);
-  assert.equal(s.lifts.hanging_leg_raise.T3.repTarget, 13);
+  assert.equal(s.lifts.chin_up.T3.repTarget, 11);
   const w = buildWorkout(s, p, "A1", 3);
   assert.equal(w.slots[0].scheme, "4×4");
   // plates/bar from defaults

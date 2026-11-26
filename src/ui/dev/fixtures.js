@@ -60,12 +60,12 @@ function historyWorkouts() {
   const w = [];
   let s;
   // A1
-  s = [t1Slot("squat", 245, 1, [3, 3, 3, 3, 6]), t2Slot("bench", 110, 1, [10, 10, 10]), t3Slot(2, "T3a", "lat_pulldown", 100, [15, 15, 22]), bwSlot(3, "T3b", "hanging_leg_raise", 10, [10, 10, 12])];
+  s = [t1Slot("squat", 245, 1, [3, 3, 3, 3, 6]), t2Slot("bench", 110, 1, [10, 10, 10]), t3Slot(2, "T3a", "lat_pulldown", 100, [15, 15, 22]), t3Slot(3, "T3b", "hanging_leg_raise", 15, [15, 15, 18])];
   w.push(finished("A1", t0, s, [
     change(s[0], "Squat", true, "increase", "Next: 255 lb · stage 1 (5×3)", { weight: 255, stage: 1, repTarget: null }),
     change(s[1], "Bench", true, "increase", "Next: 115 lb · stage 1 (3×10)", { weight: 115, stage: 1, repTarget: null }),
     change(s[2], "Lat pulldown", true, "same", "Next: same weight (100 lb)", { weight: 100, stage: 1, repTarget: null }),
-    change(s[3], "Hanging leg raise", true, "same", "Next: same target (3×10+)", { weight: null, stage: 1, repTarget: 10 })]));
+    change(s[3], "Hanging leg raise", true, "same", "Next: same weight (15 lb)", { weight: 15, stage: 1, repTarget: null })]));
   // B1
   s = [t1Slot("ohp", 100, 1, [3, 3, 3, 3, 5]), t2Slot("deadlift", 205, 1, [10, 10, 10]), t3Slot(2, "T3a", "seated_cable_row", 95, [15, 15, 25]), t3Slot(3, "T3b", "barbell_curl", 50, [15, 15, 18])];
   w.push(finished("B1", t0 + 2 * DAY, s, [
@@ -74,12 +74,12 @@ function historyWorkouts() {
     change(s[2], "Seated cable row", true, "increase", "Next: 100 lb (3×15)", { weight: 100, stage: 1, repTarget: null }),
     change(s[3], "Barbell curl", true, "same", "Next: same weight (50 lb)", { weight: 50, stage: 1, repTarget: null })]));
   // A2
-  s = [t1Slot("bench", 145, 1, [3, 3, 3, 3, 7]), t2Slot("squat", 185, 1, [10, 10, 10]), t3Slot(2, "T3a", "lat_pulldown", 100, [15, 15, 20]), bwSlot(3, "T3b", "hanging_leg_raise", 10, [10, 10, 15])];
+  s = [t1Slot("bench", 145, 1, [3, 3, 3, 3, 7]), t2Slot("squat", 185, 1, [10, 10, 10]), t3Slot(2, "T3a", "lat_pulldown", 100, [15, 15, 20]), t3Slot(3, "T3b", "hanging_leg_raise", 15, [15, 15, 21])];
   w.push(finished("A2", t0 + 4 * DAY, s, [
     change(s[0], "Bench", true, "increase", "Next: 150 lb · stage 1 (5×3)", { weight: 150, stage: 1, repTarget: null }),
     change(s[1], "Squat", true, "increase", "Next: 195 lb · stage 1 (3×10)", { weight: 195, stage: 1, repTarget: null }),
     change(s[2], "Lat pulldown", true, "same", "Next: same weight (100 lb)", { weight: 100, stage: 1, repTarget: null }),
-    change(s[3], "Hanging leg raise", true, "repTarget", "Next: target 12 reps (3×12+)", { weight: null, stage: 1, repTarget: 12 })]));
+    change(s[3], "Hanging leg raise", true, "same", "Next: same weight (15 lb)", { weight: 15, stage: 1, repTarget: null })]));
   // B2
   s = [t1Slot("deadlift", 270, 1, [3, 3, 3, 3, 8]), t2Slot("ohp", 75, 1, [10, 10, 9]), t3Slot(2, "T3a", "seated_cable_row", 100, [15, 15, 19]), t3Slot(3, "T3b", "barbell_curl", 50, [15, 15, 20])];
   w.push(finished("B2", t0 + 6 * DAY, s, [
@@ -88,12 +88,12 @@ function historyWorkouts() {
     change(s[2], "Seated cable row", true, "same", "Next: same weight (100 lb)", { weight: 100, stage: 1, repTarget: null }),
     change(s[3], "Barbell curl", true, "same", "Next: same weight (50 lb)", { weight: 50, stage: 1, repTarget: null })]));
   // A1
-  s = [t1Slot("squat", 255, 1, [3, 3, 3, 3, 5]), t2Slot("bench", 115, 1, [10, 10, 8]), t3Slot(2, "T3a", "lat_pulldown", 100, [15, 15, 25]), bwSlot(3, "T3b", "hanging_leg_raise", 12, [12, 12, 13])];
+  s = [t1Slot("squat", 255, 1, [3, 3, 3, 3, 5]), t2Slot("bench", 115, 1, [10, 10, 8]), t3Slot(2, "T3a", "lat_pulldown", 100, [15, 15, 25]), t3Slot(3, "T3b", "hanging_leg_raise", 15, [15, 15, 25])];
   w.push(finished("A1", t0 + 8 * DAY, s, [
     change(s[0], "Squat", true, "increase", "Next: 265 lb · stage 1 (5×3)", { weight: 265, stage: 1, repTarget: null }),
     change(s[1], "Bench", false, "stage", "Next: stage 2 (3×8) at 115 lb", { weight: 115, stage: 2, repTarget: null }),
     change(s[2], "Lat pulldown", true, "increase", "Next: 105 lb (3×15)", { weight: 105, stage: 1, repTarget: null }),
-    change(s[3], "Hanging leg raise", true, "same", "Next: same target (3×12+)", { weight: null, stage: 1, repTarget: 12 })]));
+    change(s[3], "Hanging leg raise", true, "increase", "Next: +5 lb (20 lb)", { weight: 20, stage: 1, repTarget: null })]));
   // B1
   s = [t1Slot("ohp", 105, 1, [3, 3, 3, 3, 4]), t2Slot("deadlift", 215, 1, [10, 10, 10]), t3Slot(2, "T3a", "seated_cable_row", 100, [15, 15, 21]), t3Slot(3, "T3b", "barbell_curl", 50, [15, 15, 22])];
   w.push(finished("B1", t0 + 10 * DAY, s, [
@@ -102,12 +102,12 @@ function historyWorkouts() {
     change(s[2], "Seated cable row", true, "same", "Next: same weight (100 lb)", { weight: 100, stage: 1, repTarget: null }),
     change(s[3], "Barbell curl", true, "same", "Next: same weight (50 lb)", { weight: 50, stage: 1, repTarget: null })]));
   // A2
-  s = [t1Slot("bench", 150, 1, [3, 3, 3, 3, 5]), t2Slot("squat", 195, 1, [10, 10, 10]), t3Slot(2, "T3a", "lat_pulldown", 105, [15, 15, 17]), bwSlot(3, "T3b", "hanging_leg_raise", 12, [12, 12, 14])];
+  s = [t1Slot("bench", 150, 1, [3, 3, 3, 3, 5]), t2Slot("squat", 195, 1, [10, 10, 10]), t3Slot(2, "T3a", "lat_pulldown", 105, [15, 15, 17]), t3Slot(3, "T3b", "hanging_leg_raise", 20, [15, 15, 16])];
   w.push(finished("A2", t0 + 12 * DAY, s, [
     change(s[0], "Bench", true, "increase", "Next: 155 lb · stage 1 (5×3)", { weight: 155, stage: 1, repTarget: null }),
     change(s[1], "Squat", true, "increase", "Next: 205 lb · stage 1 (3×10)", { weight: 205, stage: 1, repTarget: null }),
     change(s[2], "Lat pulldown", true, "same", "Next: same weight (105 lb)", { weight: 105, stage: 1, repTarget: null }),
-    change(s[3], "Hanging leg raise", true, "same", "Next: same target (3×12+)", { weight: null, stage: 1, repTarget: 12 })]));
+    change(s[3], "Hanging leg raise", true, "same", "Next: same weight (20 lb)", { weight: 20, stage: 1, repTarget: null })]));
   // B2
   s = [t1Slot("deadlift", 280, 1, [3, 3, 3, 2, 2]), t2Slot("ohp", 75, 2, [8, 8, 8]), t3Slot(2, "T3a", "seated_cable_row", 100, [15, 15, 18]), t3Slot(3, "T3b", "barbell_curl", 50, [15, 14, 15])];
   const last = finished("B2", t0 + 14 * DAY, s, [
@@ -143,7 +143,7 @@ function currentLifts() {
     lat_pulldown: { T3: lift(105) },
     seated_cable_row: { T3: lift(100) },
     barbell_curl: { T3: lift(50) },
-    hanging_leg_raise: { T3: lift(null, 1, null, 12) },
+    hanging_leg_raise: { T3: lift(20) },
   };
 }
 
@@ -172,7 +172,7 @@ function workoutMid() {
       t1Slot("squat", 265, 1, [3, 3], squatWarmups(3).map((w, i) => (i === 0 ? w : { ...w, weight: [45, 105, 160, 200, 225][i] }))),
       t2Slot("bench", 115, 2, []),
       t3Slot(2, "T3a", "lat_pulldown", 105, []),
-      bwSlot(3, "T3b", "hanging_leg_raise", 12, []),
+      t3Slot(3, "T3b", "hanging_leg_raise", 20, []),
     ],
   };
   inProgress.slots[1].sets = sets(8, 3, false, []);

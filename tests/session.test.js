@@ -129,8 +129,8 @@ test("applyOverride logs an override event and next buildSlot uses it", () => {
   assert.equal(slot.sets.length, 6);
   assert.equal(s0.lifts.squat.T1.weight, 245, "input untouched");
   assert.equal(applyOverride(s0, "squat", "T1", { weight: 200 }, "  ", 1).lifts.squat.T1.history.at(-1).reason, null);
-  const rt = applyOverride(s0, "hanging_leg_raise", "T3", { repTarget: 14 }, null, 1);
-  assert.equal(buildSlot(rt, base, "A1", 4).scheme, "3×14+");
+  const lr = applyOverride(s0, "hanging_leg_raise", "T3", { weight: 20 }, null, 1);
+  assert.equal(buildSlot(lr, base, "A1", 4).weight, 20);
   const ssw = applyOverride(s0, "bench", "T2", { stageStartWeight: 100 }, null, 1);
   assert.equal(ssw.lifts.bench.T2.stageStartWeight, 100);
   assert.equal(ssw.lifts.bench.T2.weight, 110);

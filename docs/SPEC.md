@@ -37,7 +37,7 @@ Leg accessories: RDL runs on every squat day (A1/A2), right after T2; V squat on
 - **T1:** Squat 245, Deadlift 270, Bench 145, OHP 100
 - **T2:** Squat 185, Deadlift 205, Bench 110, OHP 75
 - **T3:** Lat pulldown 100, Seated cable row / Barbell curl / Romanian deadlift / V squat **null** → app must prompt for a starting weight on first use and persist it
-- **Hanging leg raise:** bodyweight, rep-target based (starting target 3×10)
+- **Hanging leg raise:** weighted with a dumbbell held between the feet — a normal T3 (3×15+, +5 lb at 25), starting weight **null** → prompted on first use
 
 Note: the same lift has independent state in T1 and T2. Squat-as-T1 and Squat-as-T2 are tracked separately.
 

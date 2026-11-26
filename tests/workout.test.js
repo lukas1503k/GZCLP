@@ -23,9 +23,9 @@ test("buildWorkout A1 uses starting weights from program.json", () => {
     ["T2", "bench", "T2", 110, "3×10"],
     ["T3a", "rdl", "T3", null, "3×8 (8–12)"],
     ["T3b", "lat_pulldown", "T3", 100, "3×15"],
-    ["T3c", "hanging_leg_raise", "T3", null, "3×10+"],
+    ["T3c", "hanging_leg_raise", "T3", null, "3×15"],
   ]);
-  assert.equal(w.slots[4].repTarget, 10);
+  assert.equal(w.slots[4].repTarget, null);
   assert.equal(w.slots[2].repTarget, 8);
   assert.equal(w.slots[0].repTarget, null);
   assert.deepEqual(w.slots[0].sets[4], { target: 3, reps: null, amrap: true, done: false });
@@ -38,7 +38,7 @@ test("warm-ups for every tier with warmup:true and a weight", () => {
   assert.equal(brief(w.slots[1]), "45x10,65x3,80x2,95x1"); // bench as T2
   assert.deepEqual(w.slots[2].warmups, []); // RDL: no weight yet
   assert.equal(brief(w.slots[3]), "40x5,60x3,75x2,85x1"); // lat pulldown (machine): no bar set
-  assert.deepEqual(w.slots[4].warmups, []); // bodyweight
+  assert.deepEqual(w.slots[4].warmups, []); // leg raise: no weight yet, and warmup: false
   const b2 = buildWorkout(fresh(), program, "B2", 1);
   assert.equal(b2.slots[0].exerciseId, "deadlift");
   assert.equal(b2.slots[0].warmups.length, 5);

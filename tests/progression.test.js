@@ -49,7 +49,8 @@ test("initialLiftState reads starting weights / rep targets from program", () =>
   assert.deepEqual(initialLiftState(program, "squat", "T1"), { weight: 245, stage: 1, stageStartWeight: 245, repTarget: null, history: [] });
   assert.equal(initialLiftState(program, "squat", "T2").weight, 185);
   assert.equal(initialLiftState(program, "barbell_curl", "T3").weight, null);
-  assert.deepEqual(initialLiftState(program, "hanging_leg_raise", "T3"), { weight: null, stage: 1, stageStartWeight: null, repTarget: 10, history: [] });
+  assert.deepEqual(initialLiftState(program, "hanging_leg_raise", "T3"), { weight: null, stage: 1, stageStartWeight: null, repTarget: null, history: [] });
+  assert.deepEqual(initialLiftState(program, "chin_up", "T3"), { weight: null, stage: 1, stageStartWeight: null, repTarget: 8, history: [] });
   assert.equal(initialLiftState(program, "rdl", "T2").weight, null);
 });
 
@@ -68,7 +69,8 @@ test("prescription per tier/stage", () => {
   const t3 = p("lat_pulldown", "T3", { stage: 1 });
   assert.equal(t3.scheme, "3×15");
   assert.deepEqual(t3.sets.map((s) => s.amrap), [false, false, true]);
-  const bw = p("hanging_leg_raise", "T3", { repTarget: 10 });
+  assert.equal(p("hanging_leg_raise", "T3", { stage: 1 }).scheme, "3×15");
+  const bw = p("chin_up", "T3", { repTarget: 10 });
   assert.equal(bw.scheme, "3×10+");
   assert.deepEqual(bw.sets, [{ target: 10, amrap: false }, { target: 10, amrap: false }, { target: 10, amrap: true }]);
 });
@@ -317,18 +319,36 @@ test("T3 with no weight set yet changes nothing", () => {
   assert.equal(change(r, "barbell_curl", "T3").kind, "same");
 });
 
-test("bodyweight: last set >= target + 5 -> target + 2; 14 -> unchanged", () => {
-  let r = doDay(fresh(), "A1", { T3c: [10, 10, 15] });
-  assert.equal(lift(r.state, "hanging_leg_raise", "T3").repTarget, 12);
-  assert.equal(lift(r.state, "hanging_leg_raise", "T3").weight, null);
-  assert.equal(change(r, "hanging_leg_raise", "T3").kind, "repTarget");
-  assert.equal(change(r, "hanging_leg_raise", "T3").message, "Next: target 12 reps (3×12+)");
-  assert.equal(buildSlot(r.state, program, "A1", 4).scheme, "3×12+");
-  r = doDay(r.state, "A1", { T3c: [12, 12, 17] });
-  assert.equal(lift(r.state, "hanging_leg_raise", "T3").repTarget, 14);
-  r = doDay(fresh(), "A1", { T3c: [10, 10, 14] });
-  assert.equal(lift(r.state, "hanging_leg_raise", "T3").repTarget, 10);
-  assert.equal(change(r, "hanging_leg_raise", "T3").kind, "same");
+test("bodyweight: last set >= target + 5 -> target + 2; 12 -> unchanged", () => {
+  // Chin-ups in the A1 T3c slot (library bodyweight exercise, starting target 8).
+  const bwProgram = structuredClone(program);
+  bwProgram.days.A1.slots[4] = { exerciseId: "chin_up", tier: "T3", label: "T3c" };
+  const freshBw = () => ensureLifts(fresh(), bwProgram);
+  const day = (state, plan) => {
+    clock += 1000;
+    const inProgress = fill(buildWorkout(state, bwProgram, "A1", clock), plan);
+    return finishWorkout({ ...state, inProgress }, bwProgram, clock + 500);
+  };
+  let r = day(freshBw(), { T3c: [8, 8, 13] });
+  assert.equal(lift(r.state, "chin_up", "T3").repTarget, 10);
+  assert.equal(lift(r.state, "chin_up", "T3").weight, null);
+  assert.equal(change(r, "chin_up", "T3").kind, "repTarget");
+  assert.equal(change(r, "chin_up", "T3").message, "Next: target 10 reps (3×10+)");
+  assert.equal(buildSlot(r.state, bwProgram, "A1", 4).scheme, "3×10+");
+  r = day(r.state, { T3c: [10, 10, 15] });
+  assert.equal(lift(r.state, "chin_up", "T3").repTarget, 12);
+  r = day(freshBw(), { T3c: [8, 8, 12] });
+  assert.equal(lift(r.state, "chin_up", "T3").repTarget, 8);
+  assert.equal(change(r, "chin_up", "T3").kind, "same");
+});
+
+test("hanging leg raise is weighted: 25+ on the last set adds 5 lb", () => {
+  const s = applyOverride(fresh(), "hanging_leg_raise", "T3", { weight: 15 }, "starting weight", 1);
+  let r = doDay(s, "A1", { T3c: [15, 15, 25] });
+  assert.equal(lift(r.state, "hanging_leg_raise", "T3").weight, 20);
+  assert.equal(change(r, "hanging_leg_raise", "T3").kind, "increase");
+  r = doDay(r.state, "A1", { T3c: [15, 15, 24] });
+  assert.equal(lift(r.state, "hanging_leg_raise", "T3").weight, 20);
 });
 
 // ---------- incomplete & misc ----------
@@ -372,7 +392,8 @@ test("previewOutcomes", () => {
   assert.deepEqual(pv("bench", "T2"), { onSuccess: "115 lb", onFail: "Stage 2 (3×8) at 110 lb" });
   assert.equal(pv("bench", "T2", null, { ...SETTINGS, smallIncrements: true, smallPlates: true }).onSuccess, "112.5 lb");
   assert.deepEqual(pv("lat_pulldown", "T3"), { onSuccess: "105 lb (last set ≥ 25)", onFail: "Same weight (100 lb)" });
-  assert.deepEqual(pv("hanging_leg_raise", "T3"), { onSuccess: "Target 12 reps (last set ≥ 15)", onFail: "Same target (10 reps)" });
+  assert.equal(pv("hanging_leg_raise", "T3").onSuccess, "Set a starting weight");
+  assert.deepEqual(pv("chin_up", "T3", { weight: null, stage: 1, repTarget: 10 }), { onSuccess: "Target 12 reps (last set ≥ 15)", onFail: "Same target (10 reps)" });
   assert.equal(pv("barbell_curl", "T3").onSuccess, "Set a starting weight");
   assert.deepEqual(pv("rdl", "T3", { weight: 135, repTarget: 9 }), { onSuccess: "145 lb × 8 (all sets ≥ 12)", onFail: "Same weight, add reps (goal 9+ each set)" });
   assert.deepEqual(pv("rdl", "T3", { weight: 135, repTarget: 12 }).onFail, "Same weight, aim for 12 on every set");
