@@ -1,10 +1,13 @@
 // State schema: version constant, defaults, and a hand-written structural validator.
 // See docs/CONTRACTS.md §3 (shapes) and §5 (API).
 
-export const SCHEMA_VERSION = 1;
+import { initialDeload } from "../logic/deload.js";
+
+export const SCHEMA_VERSION = 2;
 
 const FALLBACK_DEFAULTS = Object.freeze({
   barWeight: 45,
+  deloadEvery: 6,
   rest: Object.freeze({ T1: 180, T2: 120, T3: 75, warmup: 60 }),
 });
 
@@ -17,6 +20,7 @@ export function defaultSettings(programDefaults = {}) {
     smallPlates: false,
     barWeight: isNum(d.barWeight) ? d.barWeight : FALLBACK_DEFAULTS.barWeight,
     rest: { T1: rest.T1, T2: rest.T2, T3: rest.T3, warmup: rest.warmup },
+    deloadEvery: isInt(d.deload?.everyRotations) ? d.deload.everyRotations : FALLBACK_DEFAULTS.deloadEvery,
     warmupStartsTimer: false,
     sound: true,
     vibration: true,
@@ -34,6 +38,7 @@ export function defaultState(programDefaults = {}) {
     inProgress: null,
     timer: null,
     pendingDecisions: [],
+    deload: initialDeload(),
     settings: defaultSettings(programDefaults),
   };
 }
@@ -43,7 +48,8 @@ export function defaultState(programDefaults = {}) {
 const TIERS = ["T1", "T2", "T3"];
 const EXERCISE_TYPES = ["barbell", "machine", "bodyweight"];
 const EVENT_TYPES = ["progress", "stage", "reset", "override", "init"];
-const CHANGE_KINDS = ["increase", "stage", "same", "repTarget", "pending", "reset"];
+const CHANGE_KINDS = ["increase", "stage", "same", "repTarget", "pending", "reset", "deload"];
+const DELOAD_SOURCES = ["manual", "auto", null];
 const TIMER_KINDS = ["working", "warmup"];
 const DECISION_TYPES = ["t1-reset", "t2-reset"];
 
@@ -106,6 +112,7 @@ function checkSettings(c, s, path) {
       if (!isNum(s.rest[k]) || s.rest[k] < 0) c.fail(`${path}.rest.${k}`, "must be a number >= 0");
     }
   }
+  c.int(s.deloadEvery, `${path}.deloadEvery`, 0);
   c.boolean(s.warmupStartsTimer, `${path}.warmupStartsTimer`);
   c.boolean(s.sound, `${path}.sound`);
   c.boolean(s.vibration, `${path}.vibration`);
@@ -214,6 +221,7 @@ function checkSlot(c, s, path) {
   c.numberOrNull(s.weight, `${path}.weight`);
   c.optNumberOrNull(s.repTarget, `${path}.repTarget`);
   c.string(s.scheme, `${path}.scheme`);
+  if (s.deload !== undefined) c.boolean(s.deload, `${path}.deload`);
   if (c.array(s.sets, `${path}.sets`)) s.sets.forEach((x, i) => checkSet(c, x, `${path}.sets[${i}]`));
   c.optNumberOrNull(s.requestedWeight, `${path}.requestedWeight`);
   if (c.array(s.warmups, `${path}.warmups`)) {
@@ -254,7 +262,15 @@ function checkWorkout(c, w, path) {
   if (w.snapshotBefore !== undefined && w.snapshotBefore !== null && c.object(w.snapshotBefore, `${path}.snapshotBefore`)) {
     checkLifts(c, w.snapshotBefore.lifts, `${path}.snapshotBefore.lifts`);
     c.int(w.snapshotBefore.rotationIndex, `${path}.snapshotBefore.rotationIndex`, 0);
+    if (w.snapshotBefore.deload !== undefined) checkDeload(c, w.snapshotBefore.deload, `${path}.snapshotBefore.deload`);
   }
+}
+
+function checkDeload(c, d, path) {
+  if (!c.object(d, path)) return;
+  c.int(d.remaining, `${path}.remaining`, 0);
+  c.int(d.sinceLast, `${path}.sinceLast`, 0);
+  c.oneOf(d.source, DELOAD_SOURCES, `${path}.source`);
 }
 
 function checkTimer(c, t, path) {
@@ -309,6 +325,7 @@ export function validateState(obj) {
   if (c.array(obj.pendingDecisions, "pendingDecisions")) {
     obj.pendingDecisions.forEach((d, i) => checkDecision(c, d, `pendingDecisions[${i}]`));
   }
+  checkDeload(c, obj.deload, "deload");
   checkSettings(c, obj.settings, "settings");
 
   return { ok: errors.length === 0, errors };

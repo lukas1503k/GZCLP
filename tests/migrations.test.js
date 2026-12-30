@@ -21,16 +21,17 @@ function v0State() {
   };
 }
 
-test("SCHEMA_VERSION is 1 and migrations[0] exists, migrations[1] does not", () => {
-  assert.equal(SCHEMA_VERSION, 1);
+test("every version below SCHEMA_VERSION has a migration, the current one does not", () => {
+  assert.equal(SCHEMA_VERSION, 2);
   assert.equal(typeof migrations[0], "function");
-  assert.equal(migrations[1], undefined);
+  assert.equal(typeof migrations[1], "function");
+  assert.equal(migrations[2], undefined);
 });
 
-test("v0 state migrates to a valid v1 state, keeping user data", () => {
+test("v0 state migrates to a valid current state, keeping user data", () => {
   const raw = v0State();
   const s = migrate(raw);
-  assert.equal(s.schemaVersion, 1);
+  assert.equal(s.schemaVersion, SCHEMA_VERSION);
   assert.deepEqual(s.pendingDecisions, []);
   assert.equal(s.timer, null);
   assert.equal(s.rotationIndex, 1);
@@ -70,8 +71,8 @@ test("current-version state passes through unchanged (but cloned)", () => {
 });
 
 test("newer schema version throws a clear error", () => {
-  assert.throws(() => migrate({ ...v0State(), schemaVersion: 2 }),
-    { message: "newer schema version 2; this app supports 1" });
+  assert.throws(() => migrate({ ...v0State(), schemaVersion: 3 }),
+    { message: "newer schema version 3; this app supports 2" });
 });
 
 test("invalid input throws", () => {
@@ -104,4 +105,14 @@ test("validateState requires slot.warmups to be an array and accepts optional re
   const { errors } = validateState(s);
   assert.ok(errors.includes("workouts[0].slots[0].requestedWeight must be a number or null"), errors.join("\n"));
   assert.ok(errors.includes("workouts[0].slots[0].warmups must be an array"), errors.join("\n"));
+});
+
+test("v1 -> v2 adds deload state, counting workouts already logged", () => {
+  const v1 = migrations[0](v0State());
+  assert.equal(v1.deload, undefined);
+  const s = migrate(v1);
+  assert.deepEqual(s.deload, { remaining: 0, sinceLast: 1, source: null });
+  assert.equal(s.settings.deloadEvery, 6);
+  assert.equal(s.settings.barWeight, 35);
+  assert.deepEqual(validateState(s).errors, []);
 });

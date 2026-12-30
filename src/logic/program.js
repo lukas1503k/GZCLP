@@ -68,6 +68,11 @@ function validateDefaults(d, errors) {
   if (!Array.isArray(d.plates) || d.plates.length === 0 || !d.plates.every((x) => isNum(x) && x > 0)) errors.push("defaults.plates must be a non-empty array of positive numbers");
   if (d.smallPlates !== undefined && !(Array.isArray(d.smallPlates) && d.smallPlates.every((x) => isNum(x) && x > 0))) errors.push("defaults.smallPlates must be an array of positive numbers");
   if (!isObj(d.rest) || !Object.values(d.rest).every((x) => isNum(x) && x >= 0)) errors.push("defaults.rest must map to numbers of seconds");
+  const dl = d.deload;
+  const isPct = (v) => isNum(v) && v > 0 && v <= 1;
+  if (!isObj(dl) || !isPct(dl.weightPercent) || !isPct(dl.setsPercent) || !Number.isInteger(dl.everyRotations) || dl.everyRotations < 0) {
+    errors.push("defaults.deload needs weightPercent and setsPercent in (0, 1] and integer everyRotations >= 0");
+  }
   if (!Array.isArray(d.warmup) || !d.warmup.every((w) => isObj(w) && isNum(w.pct) && w.pct >= 0 && w.pct < 1 && isPosInt(w.reps))) errors.push("defaults.warmup must be an array of { pct in [0,1), reps > 0 }");
 }
 

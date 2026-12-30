@@ -68,6 +68,7 @@ Where `docs/SPEC.md` and this file disagree on names or shapes, this file wins.
     "barWeight": 45,
     "plates": [45, 35, 25, 15, 10, 5, 2.5],   // gym has 15s (SPEC §5 vectors are tested against the set without 15)
     "smallPlates": [1.25],
+    "deload": { "weightPercent": 0.7, "setsPercent": 0.5, "everyRotations": 6 },
     "rest": { "T1": 180, "T2": 120, "T3": 75, "warmup": 60 },
     "warmup": [ {"pct":0,"reps":10}, {"pct":0.4,"reps":5}, {"pct":0.6,"reps":3}, {"pct":0.75,"reps":2}, {"pct":0.85,"reps":1} ]
   }
@@ -79,7 +80,7 @@ Where `docs/SPEC.md` and this file disagree on names or shapes, this file wins.
 
 ```js
 State = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   program: {                      // user's modifications to program.json (never edits program.json itself)
     substitutions: { [slotKey]: exerciseId },   // slotKey = `${dayId}:${slotIndex}`, e.g. "B1:1"
     customExercises: { [id]: Exercise }          // same shape as program.json exercises; id starts with "custom_"
@@ -90,6 +91,7 @@ State = {
   inProgress: Workout | null,
   timer: TimerState | null,
   pendingDecisions: Decision[],   // unresolved reset decisions; summary screen must resolve them
+  deload: { remaining, sinceLast, source: "manual" | "auto" | null },  // workouts left in the deload; training workouts since the last one
   settings: Settings
 }
 
@@ -98,6 +100,7 @@ Settings = {
   smallPlates: false,             // add program.defaults.smallPlates (1.25) to the plate set
   barWeight: 45,
   rest: { T1: 180, T2: 120, T3: 75, warmup: 60 },
+  deloadEvery: 6,                 // automatic deload every N rotations; 0 = off
   warmupStartsTimer: false,
   sound: true,
   vibration: true
@@ -128,7 +131,7 @@ Workout = {
   finishedAt: number | null,
   slots: Slot[],
   changes: Change[] | null,       // filled on finish
-  snapshotBefore: { lifts, rotationIndex } | null   // only kept on the MOST RECENT finished workout
+  snapshotBefore: { lifts, rotationIndex, deload } | null   // only kept on the MOST RECENT finished workout
 }
 
 Slot = {
@@ -142,6 +145,7 @@ Slot = {
   repTarget: number | null,       // bodyweight only
   scheme: string,                 // display, e.g. "5×3", "3×10", "3×15", "3×10+" (×, U+00D7)
   sets: Set[],
+  deload?: true,                  // built during a deload; ignored by progression, e1RM and reset estimates
   warmups: Warmup[]               // [] unless tier T1 and exercise.warmup
 }
 Set = { target: number, reps: number | null, amrap: boolean, done: boolean }
@@ -161,7 +165,7 @@ Change = {
   slotIndex: number,
   exerciseId: string, tier: string, name: string,
   success: boolean,               // every set >= target (T3/bodyweight: same definition, for display only)
-  kind: "increase" | "stage" | "same" | "repTarget" | "pending" | "reset",
+  kind: "increase" | "stage" | "same" | "repTarget" | "pending" | "reset" | "deload",
   from: { weight, stage, repTarget },
   to:   { weight, stage, repTarget } | null,   // null while kind === "pending"
   message: string                 // human text, e.g. "Next: 255 lb, stage 1" / "Next: stage 2 (6×2) at 245 lb" / "Reset decision needed"
@@ -263,6 +267,16 @@ allSetsDone(workout) -> boolean                               // working sets on
 nextSet(workout) -> { slotIndex, setIndex } | null            // first not-done working set in slot order
 describeSet(workout, program, pointer) -> string | null       // "Squat · set 3 of 5"
 ```
+### `src/logic/deload.js`
+```js
+isDeloading(state) -> boolean
+startDeload(state, program, source = "manual") -> State      // remaining = rotation.length
+endDeload(state) -> State                                    // ending an automatic one restarts the count
+advanceDeload(state, workout, program) -> deload             // called by finishWorkout
+deloadInterval(program, settings) -> number                  // training workouts between automatic deloads, 0 = off
+deloadWeight(program, exercise, weight, cfg) -> number|null
+deloadPrescription(program, exercise, normalPrescription) -> { stage, sets, scheme }
+```
 ### `src/logic/session.js`
 ```js
 ensureLifts(state, program) -> State          // adds initialLiftState for every (exerciseId, tier) used by the effective program's days that is missing; never touches existing
@@ -285,14 +299,14 @@ Substitution must never alter the original exercise's lift state or history (tes
 
 ### `src/state/schema.js`
 ```js
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 defaultSettings(programDefaults) -> Settings
 defaultState(programDefaults) -> State        // lifts {} (app calls ensureLifts), rotationIndex 0, workouts [], inProgress null, timer null, pendingDecisions [], program {substitutions:{}, customExercises:{}}
 validateState(obj) -> { ok: boolean, errors: string[] }   // structural validation used by import and load
 ```
 ### `src/state/migrations.js`
 ```js
-migrations: { [fromVersion]: (state) => state }   // migrations[0] upgrades v0 -> v1; migrations[1] is not defined (v1 is current)
+migrations: { [fromVersion]: (state) => state }   // migrations[0] upgrades v0 -> v1; migrations[1] adds deload (v1 -> v2)
 migrate(raw) -> State                              // applies in order up to SCHEMA_VERSION; throws Error("newer schema version N; this app supports M") if raw.schemaVersion > SCHEMA_VERSION; missing schemaVersion = 0
 ```
 v0 (pre-release) = a state object with no `schemaVersion` and no `pendingDecisions`/`timer` fields; v0→v1 adds them with defaults. Include a test proving it.
@@ -383,6 +397,7 @@ actions = {
   overrideLift(exerciseId, tier, patch, reason),
   setSubstitution(dayId, slotIndex, exerciseIdOrNull),
   addCustomExercise({ name, type, startingWeight, increment }) -> id,
+  startDeload(), endDeload(),                   // rebuild in-progress lifts with no working set logged
   undoLastWorkout(),                            // UI confirms first
   exportData(),                                 // triggers download
   previewImport(text) -> { ok, summary } | { ok:false, error },
@@ -436,3 +451,5 @@ Dev harness (optional, not shipped in precache): `src/ui/dev/preview.html` + `sr
 10. **Snapshot** kept only on the newest finished workout (undo is limited to it) to keep storage small.
 11. **Expired timer on reload**: cleared silently (no beep).
 12. **Increment toggle**: `smallIncrement` applies only if both `smallIncrements` and `smallPlates` are on; UI notes the dependency.
+13. **Deload** lasts one full rotation, not 7 calendar days, so each lift/tier is deloaded once. It is stored per slot: lifts already started when a deload begins finish as normal training, and a partly deloaded workout doesn't use up a deload workout.
+14. **Automatic deload** starts after `settings.deloadEvery` rotations of training since the last completed deload.

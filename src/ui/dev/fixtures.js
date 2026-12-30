@@ -7,7 +7,7 @@ export const NOW = Date.UTC(2026, 10, 9, 17, 30); // fixed "today" for reproduci
 const settings = () => ({
   smallIncrements: false, smallPlates: false, barWeight: 45,
   rest: { T1: 180, T2: 120, T3: 75, warmup: 60 },
-  warmupStartsTimer: false, sound: true, vibration: true,
+  warmupStartsTimer: false, sound: true, vibration: true, deloadEvery: 6,
 });
 
 const lift = (weight, stage = 1, ssw = weight, repTarget = null, history = []) =>
@@ -148,14 +148,14 @@ function currentLifts() {
 
 function base(extra = {}) {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     program: { substitutions: {}, customExercises: {} },
     lifts: currentLifts(),
     rotationIndex: 0,
     workouts: historyWorkouts(),
     inProgress: null,
     timer: null,
-    pendingDecisions: [],
+    pendingDecisions: [], deload: { remaining: 0, sinceLast: 3, source: null },
     settings: settings(),
     ...extra,
   };
@@ -252,8 +252,8 @@ function summaryClean() {
 
 function empty() {
   return {
-    schemaVersion: 1, program: { substitutions: {}, customExercises: {} }, lifts: {}, rotationIndex: 0,
-    workouts: [], inProgress: null, timer: null, pendingDecisions: [], settings: settings(),
+    schemaVersion: 2, program: { substitutions: {}, customExercises: {} }, lifts: {}, rotationIndex: 0,
+    workouts: [], inProgress: null, timer: null, pendingDecisions: [], deload: { remaining: 0, sinceLast: 3, source: null }, settings: settings(),
   };
 }
 

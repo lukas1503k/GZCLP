@@ -19,11 +19,11 @@ export function bestE1RM(sets) {
   return best;
 }
 
-/** Working sets of one exercise/tier in one workout, as [{ weight, reps }]. */
+/** Working sets of one exercise/tier in one workout, as [{ weight, reps }]. Deload slots are skipped. */
 export function workoutSets(workout, exerciseId, tier) {
   const sets = [];
   for (const slot of workout.slots ?? []) {
-    if (slot.exerciseId !== exerciseId || slot.tier !== tier) continue;
+    if (slot.exerciseId !== exerciseId || slot.tier !== tier || slot.deload) continue;
     for (const s of slot.sets ?? []) sets.push({ weight: slot.weight, reps: s.reps });
   }
   return sets;

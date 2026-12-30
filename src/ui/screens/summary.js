@@ -2,6 +2,7 @@
 
 import { h, mount, formatDate, fmtNum } from "../dom.js";
 import { plateConfig, loadStep } from "../../logic/plates.js";
+import { isDeloading } from "../../logic/deload.js";
 import { t1ResetWeight } from "../../logic/progression.js";
 import { weightLabel } from "../components/plateBadge.js";
 import { numberStepper, showToast } from "../components/dialog.js";
@@ -40,7 +41,7 @@ function renderChange(ctx, change, workout, cfg) {
       slot.weight != null ? h("span", {}, ` at ${fmtNum(slot.weight, 2)} lb`) : null,
       h("span", { class: "change-reps" }, ` — reps ${setsText(slot)}`)) : null,
     h("p", { class: `change-message${pending ? " is-pending" : ""}` }, change.message),
-    change.to && change.to.weight != null && exercise.plates
+    change.kind !== "deload" && change.to && change.to.weight != null && exercise.plates
       ? h("div", { class: "change-next" }, h("span", { class: "muted" }, "Load: "), weightLabel(change.to.weight, exercise, cfg, { compact: true }))
       : null,
   );
@@ -157,6 +158,16 @@ function renderT2Decision(ctx, decision, cfg) {
   );
 }
 
+function deloadNote(ctx, workout) {
+  const deloaded = workout.slots.every((s) => s.deload);
+  if (isDeloading(ctx.state)) {
+    const n = ctx.state.deload.remaining;
+    if (deloaded) return `Deload: ${n} workout${n === 1 ? "" : "s"} to go.`;
+    return `${ctx.state.deload.source === "auto" ? "Time for a scheduled deload" : "Deload"}: your next ${n} workout${n === 1 ? " is" : "s are"} lighter.`;
+  }
+  return deloaded ? "Deload done. Back to your normal weights next workout." : null;
+}
+
 export function render(root, ctx) {
   const workouts = ctx.state.workouts || [];
   const workout = workouts[workouts.length - 1];
@@ -171,6 +182,7 @@ export function render(root, ctx) {
   }
 
   const changes = workout.changes || [];
+  const note = deloadNote(ctx, workout);
   const wins = changes.filter((c) => c.success).length;
   const dayName = ctx.program.days?.[workout.dayId]?.name || workout.dayId;
 
@@ -179,6 +191,7 @@ export function render(root, ctx) {
       h("div", { class: "title-block" },
         h("h1", {}, `${dayName} done`),
         h("p", { class: "subtitle" }, `${formatDate(workout.finishedAt ?? workout.startedAt, { weekday: "long", month: "short", day: "numeric" })} · ${wins}/${changes.length} lifts hit`))),
+    note ? h("p", { class: "card deload-card" }, note) : null,
     decisions.length ? h("div", { class: "decisions" },
       h("h2", { class: "section-title" }, decisions.length === 1 ? "1 decision needed" : `${decisions.length} decisions needed`),
       decisions.map((d) => (d.type === "t1-reset" ? renderT1Decision(ctx, d, cfg) : renderT2Decision(ctx, d, cfg)))) : null,

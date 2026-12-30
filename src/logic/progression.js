@@ -91,7 +91,7 @@ export function t1ResetWeight(fiveRM, cfg, program, exercise) {
 
 function t1Suggestion(state, workout, program, exercise, tier, cfg) {
   const { lookbackWorkouts, percentOf5RM } = tierDef(program, tier).reset;
-  const uses = (w) => (w.slots ?? []).some((s) => s.exerciseId === exercise.id && s.tier === tier);
+  const uses = (w) => (w.slots ?? []).some((s) => s.exerciseId === exercise.id && s.tier === tier && !s.deload);
   const prior = (state.workouts ?? []).filter((w) => w.id !== workout.id);
   const considered = [...prior, workout].filter(uses).slice(-lookbackWorkouts);
   const sourceSets = [];
@@ -136,6 +136,7 @@ function buildDecision(state, workout, program, exercise, slot, lift, cfg) {
 
 /** Evaluates one slot. Returns { next (LiftState|null = unchanged), kind, decision? }. */
 function evaluateSlot(state, workout, program, exercise, slot, prev, cfg) {
+  if (slot.deload) return { next: null, kind: "deload" };
   const def = tierDef(program, slot.tier);
   const kind = ruleKind(exercise, def);
   const reps = (slot.sets ?? []).map((s) => s.reps ?? 0);
@@ -167,6 +168,12 @@ function evaluateSlot(state, workout, program, exercise, slot, prev, cfg) {
     return { next: { ...prev, weight: slot.weight, stage: stage + 1, stageStartWeight: ssw }, kind: "stage" };
   }
   return { next: null, kind: "pending", decision: buildDecision(state, workout, program, exercise, slot, prev, cfg) };
+}
+
+function deloadMessage(program, exercise, tier, lift) {
+  if (exercise.type !== "bodyweight" && lift.weight == null) return "Deload — no weight set";
+  const { scheme } = prescription(program, exercise.id, tier, lift);
+  return `Deload — progress unchanged (${scheme}${lift.weight != null ? ` at ${lb(lift.weight)}` : ""})`;
 }
 
 function changeMessage(kind, program, exercise, tier, next) {
@@ -209,7 +216,8 @@ export function applyWorkout(state, workout, program, now) {
 
     const from = { weight: slot.weight, stage: slot.stage, repTarget: slot.repTarget ?? null };
     let to = null;
-    if (kind !== "pending") to = next ? { weight: next.weight, stage: next.stage, repTarget: next.repTarget } : { ...from };
+    if (kind === "deload") to = { weight: prev.weight, stage: prev.stage, repTarget: prev.repTarget };
+    else if (kind !== "pending") to = next ? { weight: next.weight, stage: next.stage, repTarget: next.repTarget } : { ...from };
     changes.push({
       slotIndex: slot.slotIndex,
       exerciseId: exercise.id,
@@ -219,7 +227,7 @@ export function applyWorkout(state, workout, program, now) {
       kind,
       from,
       to,
-      message: changeMessage(kind, program, exercise, slot.tier, next),
+      message: kind === "deload" ? deloadMessage(program, exercise, slot.tier, prev) : changeMessage(kind, program, exercise, slot.tier, next),
     });
   }
   return { state: { ...state, lifts }, changes, pendingDecisions };
