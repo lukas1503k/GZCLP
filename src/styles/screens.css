@@ -456,3 +456,11 @@
 .version { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 750; }
 .settings-section p + p { margin-top: 6px; }
 .weight-fields[hidden] { display: none; }
+
+/* Deload */
+.deload-card { border-color: var(--accent); }
+.deload-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.deload-title { font-size: var(--fs-md, 1rem); }
+.deload-status { margin-top: 10px; }
+.deload-status + .btn { margin-top: 12px; }
+.deload-tag { margin-left: 8px; font-size: var(--fs-sm); font-weight: 650; color: var(--accent); }

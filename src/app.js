@@ -6,6 +6,7 @@ import { loadProgram, effectiveProgram } from "./logic/program.js";
 import { ensureLifts, finishWorkout, undoLastWorkout, applyOverride, setSubstitution, addCustomExercise } from "./logic/session.js";
 import { buildWorkout, buildSlot, logSet, clearSet, toggleWarmup, allSetsDone, nextSet, describeSet } from "./logic/workout.js";
 import { resolveDecision } from "./logic/progression.js";
+import { startDeload, endDeload } from "./logic/deload.js";
 import { nextDayId } from "./logic/rotation.js";
 import { defaultState } from "./state/schema.js";
 import { createStorage } from "./state/storage.js";
@@ -58,6 +59,16 @@ function refreshUntouchedSlots(s, filter = () => true) {
     !slotHasProgress(slot) && filter(slot) ? buildSlot(withLifts, prog, withLifts.inProgress.dayId, slot.slotIndex) : slot
   );
   return { ...withLifts, inProgress: { ...withLifts.inProgress, slots } };
+}
+
+// Starting/ending a deload rebuilds every lift with no working set logged yet, even if its warm-ups
+// were ticked (they were for a different weight).
+function rebuildUnstartedSlots(s) {
+  if (!s.inProgress) return s;
+  const { inProgress } = s;
+  const slots = inProgress.slots.map((slot) =>
+    slot.sets.some((x) => x.done) ? slot : buildSlot(s, program, inProgress.dayId, slot.slotIndex));
+  return { ...s, inProgress: { ...inProgress, slots } };
 }
 
 function ensureInProgress() {
@@ -179,6 +190,14 @@ const actions = {
       smallIncrement: null, warmup: isBarbell, plates: isBarbell,
     }));
     return id;
+  },
+  startDeload() {
+    commit(rebuildUnstartedSlots(startDeload(state, program)));
+    showToast("Deload started.");
+  },
+  endDeload() {
+    commit(rebuildUnstartedSlots(endDeload(state)));
+    showToast("Deload ended. Back to your normal weights.");
   },
   undoLastWorkout() {
     runner.set(null); timerBar.hide();

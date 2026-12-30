@@ -90,7 +90,7 @@ function renderWorkoutEntry(ctx, workout, cfg, isNewest) {
     type: "button", class: "log-toggle", "aria-expanded": open ? "true" : "false", "aria-controls": bodyId,
     onClick: () => { if (open) expanded.delete(workout.id); else expanded.add(workout.id); render(rootRef, ctxRef); },
   },
-    h("span", { class: "log-day" }, dayName),
+    h("span", { class: "log-day" }, dayName, workout.slots.some((sl) => sl.deload) ? h("span", { class: "deload-tag" }, "Deload") : null),
     h("span", { class: "log-date" }, formatDate(workout.finishedAt ?? workout.startedAt, { weekday: "short", month: "short", day: "numeric", year: "numeric" })),
     h("span", { class: `log-score ${wins === total ? "is-success" : "is-mixed"}` }, `${wins}/${total} ✓`),
     h("span", { class: "log-chevron", "aria-hidden": "true" }, open ? "▴" : "▾"));
@@ -159,7 +159,7 @@ function recentResults(ctx, exerciseId, tier, n = 3) {
   for (let i = workouts.length - 1; i >= 0 && out.length < n; i -= 1) {
     const w = workouts[i];
     for (const sl of w.slots) {
-      if (sl.exerciseId === exerciseId && sl.tier === tier) { out.push({ workout: w, slot: sl }); break; }
+      if (sl.exerciseId === exerciseId && sl.tier === tier && !sl.deload) { out.push({ workout: w, slot: sl }); break; }
     }
   }
   return out;

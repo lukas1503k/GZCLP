@@ -2,8 +2,10 @@
 
 import { h, mount, fmtNum, uniqueId } from "../dom.js";
 import { plateConfig, loadStep } from "../../logic/plates.js";
+import { deloadInterval, isDeloading } from "../../logic/deload.js";
 import { listSlots } from "../../logic/program.js";
 import { weightLabel } from "../components/plateBadge.js";
+import { confirmStartDeload } from "../components/deloadDialog.js";
 import { numberStepper, confirmDialog, showToast } from "../components/dialog.js";
 
 // UI-only memory across re-renders.
@@ -107,6 +109,30 @@ function platesSection(ctx) {
       onCommit: (n) => ctx.actions.updateSettings({ barWeight: n }),
     }),
   );
+}
+
+function deloadSection(ctx) {
+  const { state, program } = ctx;
+  const active = isDeloading(state);
+  const n = program.rotation.length;
+  const every = state.settings.deloadEvery ?? 0;
+  const left = Math.max(1, deloadInterval(program, state.settings) - (state.deload?.sinceLast ?? 0));
+  const status = active
+    ? `Deloading now: ${state.deload.remaining} workout${state.deload.remaining === 1 ? "" : "s"} to go.`
+    : every ? `Next automatic deload after ${left} more workout${left === 1 ? "" : "s"}.` : "Automatic deloads are off.";
+  const choices = [...new Set([0, 4, 6, 8, 12, every])].sort((a, b) => a - b);
+  return section("Deload",
+    h("p", { class: "setting-desc" }, `A deload week is ${n} lighter workouts (one full rotation). Weights and stages don't change.`),
+    selectField({
+      label: "Automatic deload", value: String(every),
+      options: choices.map((v) => ({ value: String(v), label: v ? `Every ${v} weeks (${v * n} workouts)` : "Off" })),
+      onChange: (v) => ctx.actions.updateSettings({ deloadEvery: Number(v) }),
+    }),
+    h("p", { class: "setting-desc deload-status" }, status),
+    h("button", {
+      type: "button", class: "btn btn-secondary btn-block",
+      onClick: () => (active ? ctx.actions.endDeload() : confirmStartDeload(ctx)),
+    }, active ? "End deload" : "Start deload week"));
 }
 
 function timerSection(ctx) {
@@ -339,6 +365,7 @@ export function render(root, ctx) {
   const scrollY = window.scrollY;
   mount(root, h("div", { class: "screen screen-settings" },
     h("header", { class: "screen-header" }, h("div", { class: "title-block" }, h("h1", {}, "Settings"))),
+    deloadSection(ctx),
     platesSection(ctx),
     timerSection(ctx),
     overrideSection(ctx),

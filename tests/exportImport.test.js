@@ -97,7 +97,8 @@ function fixtureState() {
       context: { currentWeight: 100, stageStartWeight: 100 },
     }],
     settings: { smallIncrements: true, smallPlates: true, barWeight: 45,
-      rest: { T1: 200, T2: 120, T3: 75, warmup: 60 }, warmupStartsTimer: true, sound: false, vibration: true },
+      rest: { T1: 200, T2: 120, T3: 75, warmup: 60 }, warmupStartsTimer: true, sound: false, vibration: true, deloadEvery: 6 },
+    deload: { remaining: 2, sinceLast: 5, source: "manual" },
   };
 }
 
@@ -133,7 +134,7 @@ test("export/import round-trip deep-equals the original state", () => {
 
 test("summary lists workouts count and lift weights", () => {
   const r = parseBackup(serializeBackup(fixtureState(), T0).text);
-  assert.equal(r.summary.schemaVersion, 1);
+  assert.equal(r.summary.schemaVersion, SCHEMA_VERSION);
   assert.equal(r.summary.workouts, 2);
   assert.deepEqual(r.summary.lifts.find((l) => l.exerciseId === "squat" && l.tier === "T1"),
     { exerciseId: "squat", tier: "T1", weight: 255, stage: 1, repTarget: null });
@@ -154,7 +155,7 @@ test("migrates an older (v0) backup", () => {
   delete s.schemaVersion; delete s.pendingDecisions; delete s.timer;
   const r = parseBackup(JSON.stringify({ app: "gzclp", exportedAt: T0, state: s }));
   assert.equal(r.ok, true, r.error);
-  assert.equal(r.state.schemaVersion, 1);
+  assert.equal(r.state.schemaVersion, SCHEMA_VERSION);
   assert.deepEqual(r.state.pendingDecisions, []);
   assert.equal(r.state.timer, null);
 });
@@ -172,7 +173,7 @@ test("rejects JSON that isn't a GZCLP backup", () => {
 
 test("rejects newer schema version with a clear message", () => {
   const s = { ...fixtureState(), schemaVersion: 3 };
-  const msg = "This backup was made by a newer version of the app (schema 3); this app supports schema 1.";
+  const msg = "This backup was made by a newer version of the app (schema 3); this app supports schema 2.";
   assert.deepEqual(parseBackup(JSON.stringify({ app: "gzclp", exportedAt: T0, schemaVersion: 3, state: s })),
     { ok: false, error: msg });
   assert.deepEqual(parseBackup(JSON.stringify(s)), { ok: false, error: msg });
@@ -182,7 +183,7 @@ test("rejects wrong-shape state with path-specific errors", () => {
   const s = fixtureState();
   s.workouts[1].slots[0].sets[1].reps = "eight";
   s.settings.sound = "yes";
-  const r = parseBackup(JSON.stringify({ app: "gzclp", schemaVersion: 1, state: s }));
+  const r = parseBackup(JSON.stringify({ app: "gzclp", schemaVersion: SCHEMA_VERSION, state: s }));
   assert.equal(r.ok, false);
   assert.match(r.error, /^This backup is damaged or incomplete: /);
   assert.match(r.error, /workouts\[1\]\.slots\[0\]\.sets\[1\]\.reps must be a number or null/);
@@ -209,7 +210,7 @@ test("import of a hand-edited backup missing slot.warmups normalises to []", () 
   const s = fixtureState();
   delete s.inProgress.slots[0].warmups;
   delete s.workouts[0].slots[1].warmups;
-  const r = parseBackup(JSON.stringify({ app: "gzclp", schemaVersion: 1, state: s }));
+  const r = parseBackup(JSON.stringify({ app: "gzclp", schemaVersion: SCHEMA_VERSION, state: s }));
   assert.equal(r.ok, true, r.error);
   assert.deepEqual(r.state.inProgress.slots[0].warmups, []);
   assert.deepEqual(r.state.workouts[0].slots[1].warmups, []);
