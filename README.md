@@ -30,6 +30,10 @@ Starting weights only apply to lifts with no saved state yet; use **Settings →
 
 After editing `program.json` (or any shipped file) on a deployed site, bump the version and regenerate `precache.js` (below). The service worker serves files cache-first, so installed copies keep the old `program.json` until the version changes.
 
+## Deloads
+
+A deload week is one full rotation (4 workouts) at about 70% weight and half the sets, with no AMRAPs. Weights, stages and rep targets don't change, and deload sets are left out of e1RM charts and reset estimates. Start one from the workout screen or Settings, and end it early any time. One also starts automatically every 4 weeks of training (16 workouts); change or turn that off in Settings. The percentages and default interval are in `program.json` under `defaults.deload`.
+
 ## Deploy to GitHub Pages
 
 1. Push to `main`.

@@ -537,6 +537,11 @@
     "smallPlates": [
       1.25
     ],
+    "deload": {
+      "weightPercent": 0.7,
+      "setsPercent": 0.5,
+      "everyRotations": 4
+    },
     "rest": {
       "T1": 180,
       "T2": 120,

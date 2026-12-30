@@ -8,7 +8,7 @@ const settings = () => ({
   smallIncrements: false, smallPlates: false, barWeight: 45,
   rest: { T1: 180, T2: 120, T3: 75, warmup: 60 },
   restOverrides: {},
-  warmupStartsTimer: false, sound: true, vibration: true,
+  warmupStartsTimer: false, sound: true, vibration: true, deloadEvery: 4,
 });
 
 const lift = (weight, stage = 1, ssw = weight, repTarget = null, history = []) =>
@@ -149,14 +149,14 @@ function currentLifts() {
 
 function base(extra = {}) {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     program: { substitutions: {}, customExercises: {} },
     lifts: currentLifts(),
     rotationIndex: 0,
     workouts: historyWorkouts(),
     inProgress: null,
     timer: null,
-    pendingDecisions: [],
+    pendingDecisions: [], deload: { remaining: 0, sinceLast: 3, source: null },
     settings: settings(),
     ...extra,
   };
@@ -253,8 +253,8 @@ function summaryClean() {
 
 function empty() {
   return {
-    schemaVersion: 2, program: { substitutions: {}, customExercises: {} }, lifts: {}, rotationIndex: 0,
-    workouts: [], inProgress: null, timer: null, pendingDecisions: [], settings: settings(),
+    schemaVersion: 3, program: { substitutions: {}, customExercises: {} }, lifts: {}, rotationIndex: 0,
+    workouts: [], inProgress: null, timer: null, pendingDecisions: [], deload: { remaining: 0, sinceLast: 3, source: null }, settings: settings(),
   };
 }
 

@@ -3,10 +3,12 @@
 import { h, mount, formatDate, fmtNum } from "../dom.js";
 import { plateConfig, plateBreakdown } from "../../logic/plates.js";
 import { allSetsDone, nextSet, restSecondsFor } from "../../logic/workout.js";
+import { isDeloading } from "../../logic/deload.js";
 import { formatRemaining } from "../../services/timer.js";
 import { weightLabel, plateBadge } from "../components/plateBadge.js";
 import { createSetButton } from "../components/setButton.js";
 import { openRepEntry } from "../components/repEntry.js";
+import { confirmStartDeload } from "../components/deloadDialog.js";
 import { confirmDialog, promptNumber, chooseOption, showToast } from "../components/dialog.js";
 
 // UI-only memory across re-renders (which warm-up panels the user opened/closed).
@@ -18,6 +20,7 @@ function exerciseOf(ctx, id) {
 }
 
 function schemeLine(slot) {
+  if (slot.deload) return `${slot.tier} · Deload · ${slot.scheme}`;
   return slot.tier === "T3" ? `T3 · ${slot.scheme}` : `${slot.tier} · Stage ${slot.stage} · ${slot.scheme}`;
 }
 
@@ -219,10 +222,29 @@ async function onDiscard(ctx) {
   if (ok) ctx.actions.discardWorkout();
 }
 
+async function onEndDeload(ctx) {
+  const ok = await confirmDialog("End the deload now? Lifts you haven't started go back to your normal weights.", { okLabel: "End deload" });
+  if (ok) ctx.actions.endDeload();
+}
+
+function renderDeloadBanner(ctx) {
+  const total = ctx.program.rotation.length;
+  const { remaining, source } = ctx.state.deload;
+  const { weightPercent } = ctx.program.defaults.deload;
+  return h("section", { class: "card deload-card", "aria-label": "Deload" },
+    h("div", { class: "deload-head" },
+      h("h2", { class: "deload-title" }, `Deload · workout ${Math.max(1, total - remaining + 1)} of ${total}`),
+      h("button", { type: "button", class: "btn btn-secondary btn-small", onClick: () => onEndDeload(ctx) }, "End")),
+    h("p", { class: "setting-desc" },
+      `${source === "auto" ? "Scheduled deload. " : ""}About ${Math.round(weightPercent * 100)}% weight and fewer sets. Your progress is paused and picks up where it was.`));
+}
+
 async function onFinish(ctx, workout) {
   if (!allSetsDone(workout)) {
     const n = countIncomplete(workout);
-    const ok = await confirmDialog(`${n} set${n === 1 ? "" : "s"} incomplete will count as failed.`, {
+    const ok = await confirmDialog(workout.slots.every((s) => s.deload || s.sets.every((x) => x.done))
+      ? `${n} set${n === 1 ? "" : "s"} not done. It's a deload, so your progress isn't affected.`
+      : `${n} set${n === 1 ? "" : "s"} incomplete will count as failed.`, {
       title: "Finish anyway?", okLabel: "Finish workout", danger: true,
     });
     if (!ok) return;
@@ -290,6 +312,11 @@ export function render(root, ctx) {
       h("span", {}, `${doneSets} / ${total} sets`),
       h("span", { class: "progress-track", "aria-hidden": "true" },
         h("span", { class: "progress-fill", style: { width: `${total ? (doneSets / total) * 100 : 0}%` } }))),
+    isDeloading(ctx.state)
+      ? renderDeloadBanner(ctx)
+      : doneSets === 0
+        ? h("button", { type: "button", class: "btn btn-secondary btn-block", onClick: () => confirmStartDeload(ctx) }, "Feeling beat up? Start a deload week")
+        : null,
     workout.slots.map((slot) => renderSlot(ctx, workout, slot, cfg, next)),
     h("div", { class: "finish-area" },
       h("button", {

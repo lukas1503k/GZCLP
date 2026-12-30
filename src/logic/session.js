@@ -1,6 +1,7 @@
 // Session-level state transitions: finishing, undo, overrides, substitutions. Pure.
 import { applyWorkout, initialLiftState } from "./progression.js";
 import { advance } from "./rotation.js";
+import { advanceDeload, initialDeload, isDeloading } from "./deload.js";
 
 const LIFT_FIELDS = ["weight", "stage", "stageStartWeight", "repTarget"];
 
@@ -18,7 +19,9 @@ export function ensureLifts(state, program) {
 
 export function finishWorkout(state, program, now) {
   if (!state.inProgress) throw new Error("No workout in progress");
-  const snapshotBefore = structuredClone({ lifts: state.lifts ?? {}, rotationIndex: state.rotationIndex ?? 0 });
+  const snapshotBefore = structuredClone({
+    lifts: state.lifts ?? {}, rotationIndex: state.rotationIndex ?? 0, deload: state.deload ?? initialDeload(),
+  });
   const finished = { ...state.inProgress, finishedAt: now };
   const { state: applied, changes, pendingDecisions } = applyWorkout(state, finished, program, now);
   const workout = { ...finished, changes, snapshotBefore };
@@ -28,6 +31,7 @@ export function finishWorkout(state, program, now) {
       ...applied,
       workouts: [...older, workout],
       rotationIndex: advance(program, state.rotationIndex ?? 0),
+      deload: advanceDeload(state, finished, program),
       inProgress: null,
       timer: null,
       pendingDecisions: [...(state.pendingDecisions ?? []), ...pendingDecisions],
@@ -45,7 +49,7 @@ export function canUndo(state) {
 export function undoLastWorkout(state) {
   if (!canUndo(state)) throw new Error("Nothing to undo");
   const last = state.workouts[state.workouts.length - 1];
-  const { lifts: snap, rotationIndex } = structuredClone(last.snapshotBefore);
+  const { lifts: snap, rotationIndex, deload: snapDeload } = structuredClone(last.snapshotBefore);
   // Restore only the lifts this workout touched; later changes to other lifts survive.
   const lifts = structuredClone(state.lifts ?? {});
   for (const { exerciseId, tier } of last.slots ?? []) {
@@ -57,9 +61,13 @@ export function undoLastWorkout(state) {
       if (Object.keys(lifts[exerciseId]).length === 0) delete lifts[exerciseId];
     }
   }
+  // A deload the user started after a training workout survives undoing that workout.
+  const startedSince = isDeloading(state) && state.deload.source === "manual" && !last.slots?.every((s) => s.deload);
+  const deload = startedSince ? state.deload : snapDeload ?? state.deload ?? initialDeload();
   return {
     ...state,
     lifts,
+    deload,
     rotationIndex,
     workouts: state.workouts.slice(0, -1),
     pendingDecisions: (state.pendingDecisions ?? []).filter((d) => d.workoutId !== last.id),

@@ -1,4 +1,5 @@
 // Schema migrations. migrations[N] upgrades a state at version N to version N + 1.
+import { initialDeload } from "../logic/deload.js";
 import { SCHEMA_VERSION, defaultSettings } from "./schema.js";
 
 function isPlainObject(v) {
@@ -58,6 +59,18 @@ export const migrations = {
     }
     s.schemaVersion = 2;
     return s;
+  },
+
+  // v2 -> v3: deload counters and setting. Workouts logged so far count toward the first automatic deload.
+  2(state) {
+    return {
+      ...state,
+      deload: initialDeload(Array.isArray(state.workouts) ? state.workouts.length : 0),
+      settings: isPlainObject(state.settings)
+        ? { ...state.settings, deloadEvery: state.settings.deloadEvery ?? defaultSettings().deloadEvery }
+        : state.settings,
+      schemaVersion: 3,
+    };
   },
 };
 

@@ -21,17 +21,18 @@ function v0State() {
   };
 }
 
-test("SCHEMA_VERSION is 2 and migrations[0..1] exist, migrations[2] does not", () => {
-  assert.equal(SCHEMA_VERSION, 2);
+test("every version below SCHEMA_VERSION has a migration, the current one does not", () => {
+  assert.equal(SCHEMA_VERSION, 3);
   assert.equal(typeof migrations[0], "function");
   assert.equal(typeof migrations[1], "function");
-  assert.equal(migrations[2], undefined);
+  assert.equal(typeof migrations[2], "function");
+  assert.equal(migrations[3], undefined);
 });
 
 test("v0 state migrates to a valid current state, keeping user data", () => {
   const raw = v0State();
   const s = migrate(raw);
-  assert.equal(s.schemaVersion, 2);
+  assert.equal(s.schemaVersion, SCHEMA_VERSION);
   assert.deepEqual(s.pendingDecisions, []);
   assert.equal(s.timer, null);
   assert.equal(s.rotationIndex, 1);
@@ -60,7 +61,7 @@ test("v1 -> v2 shifts A1/A2 substitutions at or after index 2; other days untouc
   const s = migrate(v1State({ program: { customExercises: {}, substitutions: {
     "A1:0": "front_squat", "A1:2": "dumbbell_row", "A2:3": "chin_up", "B1:2": "dumbbell_row", "B2:1": "incline_bench",
   } } }));
-  assert.equal(s.schemaVersion, 2);
+  assert.equal(s.schemaVersion, SCHEMA_VERSION);
   assert.deepEqual(s.program.substitutions, {
     "A1:0": "front_squat", "A1:3": "dumbbell_row", "A2:4": "chin_up", "B1:2": "dumbbell_row", "B2:1": "incline_bench",
   });
@@ -116,8 +117,8 @@ test("current-version state passes through unchanged (but cloned)", () => {
 });
 
 test("newer schema version throws a clear error", () => {
-  assert.throws(() => migrate({ ...v0State(), schemaVersion: 3 }),
-    { message: "newer schema version 3; this app supports 2" });
+  assert.throws(() => migrate({ ...v0State(), schemaVersion: 4 }),
+    { message: "newer schema version 4; this app supports 3" });
 });
 
 test("invalid input throws", () => {
@@ -150,6 +151,16 @@ test("validateState requires slot.warmups to be an array and accepts optional re
   const { errors } = validateState(s);
   assert.ok(errors.includes("workouts[0].slots[0].requestedWeight must be a number or null"), errors.join("\n"));
   assert.ok(errors.includes("workouts[0].slots[0].warmups must be an array"), errors.join("\n"));
+});
+
+test("v2 -> v3 adds deload state, counting workouts already logged", () => {
+  const v2 = migrations[1](migrations[0](v0State()));
+  assert.equal(v2.deload, undefined);
+  const s = migrate(v2);
+  assert.deepEqual(s.deload, { remaining: 0, sinceLast: 1, source: null });
+  assert.equal(s.settings.deloadEvery, 4);
+  assert.equal(s.settings.barWeight, 35);
+  assert.deepEqual(validateState(s).errors, []);
 });
 
 test("v1 state without restOverrides gets an empty map; existing overrides are kept", () => {

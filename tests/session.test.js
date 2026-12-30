@@ -52,7 +52,7 @@ test("finishWorkout: snapshot, rotation advance, cleanup", () => {
   const w = s1.workouts[0];
   assert.equal(w.finishedAt, 110);
   assert.equal(w.changes.length, 5);
-  assert.deepEqual(w.snapshotBefore, { lifts: s0.lifts, rotationIndex: 0 });
+  assert.deepEqual(w.snapshotBefore, { lifts: s0.lifts, rotationIndex: 0, deload: { remaining: 0, sinceLast: 0, source: null } });
   assert.notEqual(w.snapshotBefore.lifts, s0.lifts, "deep clone");
   assert.equal(s1.lifts.squat.T1.weight, 255);
 

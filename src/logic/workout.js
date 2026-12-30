@@ -3,6 +3,7 @@ import { getDay, getExercise } from "./program.js";
 import { plateConfig, roundToLoadable } from "./plates.js";
 import { warmupSets } from "./warmup.js";
 import { doubleRule, initialLiftState, prescription } from "./progression.js";
+import { isDeloading, deloadWeight, deloadPrescription } from "./deload.js";
 
 export function buildSlot(state, program, dayId, slotIndex) {
   const def = getDay(program, dayId).slots[slotIndex];
@@ -13,11 +14,13 @@ export function buildSlot(state, program, dayId, slotIndex) {
   const isBodyweight = exercise.type === "bodyweight";
   const dbl = doubleRule(exercise, def.tier);
 
-  const requestedWeight = lift.weight ?? null;
+  const deload = isDeloading(state);
+  const requestedWeight = deload ? deloadWeight(program, exercise, lift.weight ?? null, cfg) : lift.weight ?? null;
   let weight = requestedWeight;
   if (weight != null && exercise.plates) weight = roundToLoadable(weight, cfg);
 
-  const { stage, sets, scheme } = prescription(program, exercise.id, def.tier, lift);
+  const normal = prescription(program, exercise.id, def.tier, lift);
+  const { stage, sets, scheme } = deload ? deloadPrescription(program, exercise, normal) : normal;
   const warmups =
     exercise.warmup && weight != null
       ? warmupSets(weight, cfg, program.defaults.warmup, { plates: !!exercise.plates })
@@ -32,11 +35,12 @@ export function buildSlot(state, program, dayId, slotIndex) {
     stage,
     weight,
     requestedWeight,
-    repTarget: isBodyweight ? lift.repTarget : dbl ? sets[0].target : null,
+    repTarget: isBodyweight || dbl ? sets[0].target : null,
     scheme,
-    ...(dbl ? { repRange: { min: dbl.minReps, max: dbl.maxReps }, hint: dbl.hint ?? null } : {}),
+    ...(dbl && !deload ? { repRange: { min: dbl.minReps, max: dbl.maxReps }, hint: dbl.hint ?? null } : {}),
     sets: sets.map((s) => ({ target: s.target, reps: null, amrap: s.amrap, done: false })),
     warmups,
+    ...(deload ? { deload: true } : {}),
   };
 }
 

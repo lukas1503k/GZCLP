@@ -2,6 +2,7 @@
 // console.log, mutate the fixture and re-render. Open /src/ui/dev/preview.html
 // Query params: ?scenario=<id>&bare=1 (hide dev bar). Route comes from the hash.
 
+import { startDeload, endDeload } from "../../logic/deload.js";
 import { SCENARIOS } from "./fixtures.js";
 import { loadProgram, effectiveProgram } from "../../logic/program.js";
 import { logSet, clearSet, toggleWarmup, buildWorkout, nextSet, describeSet, allSetsDone, restSecondsFor } from "../../logic/workout.js";
@@ -103,6 +104,16 @@ const actions = {
       warmup: type === "barbell", plates: type === "barbell", ...(type === "bodyweight" ? { startingRepTarget: 10 } : {}),
     }), "addCustomExercise");
     return id;
+  },
+  startDeload() {
+    log("startDeload");
+    const next = startDeload(fixture.state, program);
+    set({ ...next, inProgress: next.inProgress && buildWorkout(next, program, next.inProgress.dayId, now()) }, "startDeload");
+  },
+  endDeload() {
+    log("endDeload");
+    const next = endDeload(fixture.state);
+    set({ ...next, inProgress: next.inProgress && buildWorkout(next, program, next.inProgress.dayId, now()) }, "endDeload");
   },
   undoLastWorkout() { log("undoLastWorkout"); set(undoLastWorkout(fixture.state), "undo"); },
   exportData() { log("exportData"); showToast("(preview) export would download a file"); },
