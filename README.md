@@ -32,7 +32,7 @@ After editing `program.json` (or any shipped file) on a deployed site, bump the 
 
 ## Deloads
 
-A deload week is one full rotation (4 workouts) at about 70% weight and half the sets, with no AMRAPs. Weights, stages and rep targets don't change, and deload sets are left out of e1RM charts and reset estimates. Start one from the workout screen or Settings, and end it early any time. One also starts automatically every 6 weeks of training (24 workouts); change or turn that off in Settings. The percentages and default interval are in `program.json` under `defaults.deload`.
+A deload week is one full rotation (4 workouts) at about 70% weight and half the sets, with no AMRAPs. Weights, stages and rep targets don't change, and deload sets are left out of e1RM charts and reset estimates. Start one from the workout screen or Settings, and end it early any time. One also starts automatically every 4 weeks of training (16 workouts); change or turn that off in Settings. The percentages and default interval are in `program.json` under `defaults.deload`.
 
 ## Deploy to GitHub Pages
 

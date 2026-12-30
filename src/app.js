@@ -4,7 +4,7 @@
 import { VERSION } from "./version.js";
 import { loadProgram, effectiveProgram } from "./logic/program.js";
 import { ensureLifts, finishWorkout, undoLastWorkout, applyOverride, setSubstitution, addCustomExercise } from "./logic/session.js";
-import { buildWorkout, buildSlot, logSet, clearSet, toggleWarmup, allSetsDone, nextSet, describeSet } from "./logic/workout.js";
+import { buildWorkout, buildSlot, logSet, clearSet, toggleWarmup, allSetsDone, nextSet, describeSet, restSecondsFor } from "./logic/workout.js";
 import { resolveDecision } from "./logic/progression.js";
 import { startDeload, endDeload } from "./logic/deload.js";
 import { nextDayId } from "./logic/rotation.js";
@@ -106,7 +106,7 @@ const actions = {
     commit({ ...state, inProgress: workout });
     if (wasDone || allSetsDone(workout)) return;
     const slot = workout.slots[slotIndex];
-    startRest(state.settings.rest[slot.tier], {
+    startRest(restSecondsFor(state.settings, slot.exerciseId, slot.tier), {
       exerciseId: slot.exerciseId, slotIndex, setIndex, kind: "working",
       nextLabel: describeSet(workout, program, nextSet(workout)),
     });
@@ -187,7 +187,7 @@ const actions = {
       startingWeight: type === "bodyweight" ? { T1: null, T2: null, T3: null } : sw,
       ...(type === "bodyweight" ? { startingRepTarget: 10 } : {}),
       increment: type === "bodyweight" ? 0 : Number(increment) || 5,
-      smallIncrement: null, warmup: isBarbell, plates: isBarbell,
+      smallIncrement: null, warmup: type !== "bodyweight", plates: isBarbell,
     }));
     return id;
   },

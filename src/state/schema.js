@@ -3,11 +3,11 @@
 
 import { initialDeload } from "../logic/deload.js";
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 const FALLBACK_DEFAULTS = Object.freeze({
   barWeight: 45,
-  deloadEvery: 6,
+  deloadEvery: 4,
   rest: Object.freeze({ T1: 180, T2: 120, T3: 75, warmup: 60 }),
 });
 
@@ -21,6 +21,7 @@ export function defaultSettings(programDefaults = {}) {
     barWeight: isNum(d.barWeight) ? d.barWeight : FALLBACK_DEFAULTS.barWeight,
     rest: { T1: rest.T1, T2: rest.T2, T3: rest.T3, warmup: rest.warmup },
     deloadEvery: isInt(d.deload?.everyRotations) ? d.deload.everyRotations : FALLBACK_DEFAULTS.deloadEvery,
+    restOverrides: {},
     warmupStartsTimer: false,
     sound: true,
     vibration: true,
@@ -113,6 +114,13 @@ function checkSettings(c, s, path) {
     }
   }
   c.int(s.deloadEvery, `${path}.deloadEvery`, 0);
+  if (s.restOverrides !== undefined && c.object(s.restOverrides, `${path}.restOverrides`)) {
+    for (const [k, v] of Object.entries(s.restOverrides)) {
+      const kp = key(`${path}.restOverrides`, k);
+      if (!/^[^:]+:T[123]$/.test(k)) c.fail(kp, 'key must look like "exerciseId:T1|T2|T3"');
+      if (!isNum(v) || v < 0) c.fail(kp, "must be a number >= 0");
+    }
+  }
   c.boolean(s.warmupStartsTimer, `${path}.warmupStartsTimer`);
   c.boolean(s.sound, `${path}.sound`);
   c.boolean(s.vibration, `${path}.vibration`);

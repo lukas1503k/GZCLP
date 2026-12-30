@@ -2,7 +2,7 @@
 import { getDay, getExercise } from "./program.js";
 import { plateConfig, roundToLoadable } from "./plates.js";
 import { warmupSets } from "./warmup.js";
-import { initialLiftState, prescription } from "./progression.js";
+import { doubleRule, initialLiftState, prescription } from "./progression.js";
 import { isDeloading, deloadWeight, deloadPrescription } from "./deload.js";
 
 export function buildSlot(state, program, dayId, slotIndex) {
@@ -12,6 +12,7 @@ export function buildSlot(state, program, dayId, slotIndex) {
   const lift = state.lifts?.[exercise.id]?.[def.tier] ?? initialLiftState(program, exercise.id, def.tier);
   const cfg = plateConfig(program, state.settings);
   const isBodyweight = exercise.type === "bodyweight";
+  const dbl = doubleRule(exercise, def.tier);
 
   const deload = isDeloading(state);
   const requestedWeight = deload ? deloadWeight(program, exercise, lift.weight ?? null, cfg) : lift.weight ?? null;
@@ -21,8 +22,9 @@ export function buildSlot(state, program, dayId, slotIndex) {
   const normal = prescription(program, exercise.id, def.tier, lift);
   const { stage, sets, scheme } = deload ? deloadPrescription(program, exercise, normal) : normal;
   const warmups =
-    def.tier === "T1" && exercise.warmup && weight != null
-      ? warmupSets(weight, cfg, program.defaults.warmup).map((w) => ({ ...w, done: false }))
+    exercise.warmup && weight != null
+      ? warmupSets(weight, cfg, program.defaults.warmup, { plates: !!exercise.plates })
+          .map((w) => ({ ...w, done: false }))
       : [];
 
   return {
@@ -33,8 +35,9 @@ export function buildSlot(state, program, dayId, slotIndex) {
     stage,
     weight,
     requestedWeight,
-    repTarget: isBodyweight ? sets[0].target : null,
+    repTarget: isBodyweight || dbl ? sets[0].target : null,
     scheme,
+    ...(dbl && !deload ? { repRange: { min: dbl.minReps, max: dbl.maxReps }, hint: dbl.hint ?? null } : {}),
     sets: sets.map((s) => ({ target: s.target, reps: null, amrap: s.amrap, done: false })),
     warmups,
     ...(deload ? { deload: true } : {}),
@@ -97,4 +100,14 @@ export function describeSet(workout, program, pointer) {
   if (!slot) return null;
   const name = getExercise(program, slot.exerciseId).name;
   return `${name} · set ${pointer.setIndex + 1} of ${slot.sets.length}`;
+}
+
+/**
+ * Rest (seconds) after a working set of this exercise/tier: a per-exercise override
+ * (settings.restOverrides["exerciseId:tier"]) wins over the tier default (settings.rest[tier]).
+ */
+export function restSecondsFor(settings, exerciseId, tier) {
+  const o = settings?.restOverrides?.[`${exerciseId}:${tier}`];
+  if (typeof o === "number" && Number.isFinite(o) && o >= 0) return o;
+  return settings?.rest?.[tier];
 }

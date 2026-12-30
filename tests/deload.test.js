@@ -25,11 +25,19 @@ function train(state, repsFor = (s) => s.target) {
 test("deload slots: 70% weight, half the sets, no AMRAP, lighter warm-ups", () => {
   const w = buildWorkout(startDeload(fresh(), base), base, "A1", 1);
   assert.deepEqual(w.slots.map((s) => [s.exerciseId, s.weight, s.scheme, s.deload]), [
-    ["squat", 170, "3×3", true], ["bench", 75, "2×10", true],
-    ["lat_pulldown", 70, "2×15", true], ["hanging_leg_raise", null, "2×7", true],
+    ["squat", 170, "3×3", true], ["bench", 75, "2×10", true], ["rdl", null, "2×8", true],
+    ["lat_pulldown", 70, "2×15", true], ["hanging_leg_raise", null, "2×15", true],
   ]);
+  assert.equal(w.slots[2].repRange, undefined, "no rep range to chase in a deload");
   assert.ok(w.slots.every((s) => s.sets.every((x) => !x.amrap)));
   assert.ok(w.slots[0].warmups.every((x) => x.weight < 170));
+});
+
+test("bodyweight lifts get a lower rep target", () => {
+  const p = structuredClone(base);
+  p.days.A1.slots[4].exerciseId = "chin_up";
+  const slot = buildSlot(startDeload(ensureLifts(fresh(), p), p), p, "A1", 4);
+  assert.deepEqual([slot.scheme, slot.repTarget, slot.weight], ["2×6", 6, null]);
 });
 
 test("deloadWeight never exceeds the working weight and keeps null", () => {
@@ -83,7 +91,7 @@ test("deload started mid-workout: the started lift progresses, the rest deload, 
   w = { ...w, slots: w.slots.map((slot, i) => (i === 0 ? slot : buildSlot(s, base, "A1", i))) };
   for (const slot of w.slots) slot.sets.forEach((x, i) => { w = logSet(w, slot.slotIndex, i, x.target); });
   const r = finishWorkout({ ...s, inProgress: w }, base, 2);
-  assert.deepEqual(r.changes.map((c) => c.kind), ["increase", "deload", "deload", "deload"]);
+  assert.deepEqual(r.changes.map((c) => c.kind), ["increase", "deload", "deload", "deload", "deload"]);
   assert.equal(r.state.deload.remaining, 4);
 });
 

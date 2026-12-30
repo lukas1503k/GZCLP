@@ -64,6 +64,7 @@
 .tier-T3 { background: var(--tier-t3); }
 
 .slot-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--text-muted); font-size: var(--fs-sm); font-weight: 600; }
+.slot-hint { margin: 4px 0 0; color: var(--text-muted); font-size: var(--fs-sm); font-style: italic; }
 .slot-rest { color: var(--text-dim); }
 .slot-weight { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
 .slot-reptarget { color: var(--text-muted); font-weight: 650; }
@@ -434,6 +435,8 @@
 .num-wrap { display: flex; align-items: center; gap: 6px; flex: none; }
 .num-input { width: 96px; text-align: right; font-weight: 750; font-variant-numeric: tabular-nums; }
 .num-unit { color: var(--text-muted); font-size: var(--fs-sm); width: 2em; }
+
+.rest-add .btn { margin-top: 10px; }
 
 .sub-day { margin-top: 10px; }
 .sub-day-title { font-size: var(--fs-md); color: var(--text); margin-top: 8px; }

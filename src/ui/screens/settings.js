@@ -4,12 +4,14 @@ import { h, mount, fmtNum, uniqueId } from "../dom.js";
 import { plateConfig, loadStep } from "../../logic/plates.js";
 import { deloadInterval, isDeloading } from "../../logic/deload.js";
 import { listSlots } from "../../logic/program.js";
+import { doubleRule } from "../../logic/progression.js";
 import { weightLabel } from "../components/plateBadge.js";
 import { confirmStartDeload } from "../components/deloadDialog.js";
 import { numberStepper, confirmDialog, showToast } from "../components/dialog.js";
 
 // UI-only memory across re-renders.
 let overrideKey = null;
+let restAddKey = null;
 let importPreview = null; // { fileName, text, result }
 let rootRef = null;
 let ctxRef = null;
@@ -153,6 +155,53 @@ function timerSection(ctx) {
   );
 }
 
+function exerciseRestSection(ctx) {
+  const st = ctx.state.settings;
+  const overrides = st.restOverrides || {};
+  const keys = usedLiftKeys(ctx);
+  const labelOf = (k) => `${exerciseOf(ctx, k.split(":")[0]).name} · ${k.split(":")[1]}`;
+  const save = (next) => ctx.actions.updateSettings({ restOverrides: next });
+
+  const rows = Object.keys(overrides).map((k) => {
+    const tier = k.split(":")[1];
+    const row = numberRow({
+      label: labelOf(k), description: `${tier} default is ${st.rest?.[tier] ?? "?"} sec`,
+      value: overrides[k], unit: "sec", step: 15, min: 0, max: 900,
+      onCommit: (n) => save({ ...overrides, [k]: n }),
+    });
+    row.appendChild(h("button", {
+      type: "button", class: "btn btn-ghost btn-small", "aria-label": `Remove rest override for ${labelOf(k)}`,
+      onClick: () => { const { [k]: _, ...rest } = overrides; save(rest); },
+    }, "Remove"));
+    return row;
+  });
+
+  const available = keys.filter((k) => !(k.key in overrides));
+  let add = null;
+  if (available.length) {
+    if (!restAddKey || !available.some((k) => k.key === restAddKey)) restAddKey = available[0].key;
+    add = h("div", { class: "rest-add" },
+      selectField({
+        label: "Add an exercise", value: restAddKey,
+        options: available.map((k) => ({ value: k.key, label: labelOf(k.key) })),
+        onChange: (v) => { restAddKey = v; },
+      }),
+      h("button", {
+        type: "button", class: "btn btn-secondary btn-block",
+        onClick: () => {
+          const tier = restAddKey.split(":")[1];
+          save({ ...overrides, [restAddKey]: st.rest?.[tier] ?? 90 });
+          showToast(`Set the rest time for ${labelOf(restAddKey)} above.`);
+        },
+      }, "Add override"));
+  }
+
+  return section("Per-exercise rest",
+    h("p", { class: "setting-desc" }, "Give one exercise its own rest after working sets, instead of its tier's rest."),
+    rows.length ? rows : h("p", { class: "muted" }, "No overrides. Every exercise uses its tier's rest."),
+    add);
+}
+
 function overrideSection(ctx) {
   const cfg = plateConfig(ctx.program, ctx.state.settings);
   const keys = usedLiftKeys(ctx);
@@ -162,6 +211,7 @@ function overrideSection(ctx) {
   const ex = exerciseOf(ctx, exerciseId);
   const lift = ctx.state.lifts?.[exerciseId]?.[tier] || { weight: null, stage: 1, stageStartWeight: null, repTarget: null };
   const bodyweight = ex.type === "bodyweight";
+  const dbl = doubleRule(ex, tier);
   const staged = !bodyweight && (tier === "T1" || tier === "T2");
   const step = ex.plates ? loadStep(cfg) : 5;
 
@@ -170,7 +220,11 @@ function overrideSection(ctx) {
   const weight = bodyweight ? null : numberStepper({ value: lift.weight, step, min: 0, max: 2000, label: "Weight (lb)", onInput: updatePreview });
   if (weight) updatePreview(weight.get());
   const ssw = staged ? numberStepper({ value: lift.stageStartWeight, step, min: 0, max: 2000, label: "Stage-1 start weight (lb)" }) : null;
-  const rep = bodyweight ? numberStepper({ value: lift.repTarget, step: 1, min: 1, max: 100, integer: true, label: "Rep target" }) : null;
+  const rep = bodyweight
+    ? numberStepper({ value: lift.repTarget, step: 1, min: 1, max: 100, integer: true, label: "Rep target" })
+    : dbl
+      ? numberStepper({ value: lift.repTarget ?? dbl.minReps, step: 1, min: dbl.minReps, max: dbl.maxReps, integer: true, label: "Rep target" })
+      : null;
   const stages = ctx.program.tiers?.[tier]?.stages || [];
   let stageValue = String(lift.stage || 1);
   const stageSelect = staged ? selectField({
@@ -210,7 +264,7 @@ function overrideSection(ctx) {
     stageSelect,
     ssw ? h("div", { class: "field" }, h("span", { class: "field-label" }, "Stage-1 start weight (used by T2 reset)"),
       h("div", { class: "stepper-row" }, ssw.el, h("span", { class: "stepper-unit" }, "lb"))) : null,
-    rep ? h("div", { class: "field" }, h("span", { class: "field-label" }, "Rep target"),
+    rep ? h("div", { class: "field" }, h("span", { class: "field-label" }, dbl ? `Rep target (${dbl.minReps}–${dbl.maxReps})` : "Rep target"),
       h("div", { class: "stepper-row" }, rep.el, h("span", { class: "stepper-unit" }, "reps"))) : null,
     h("div", { class: "field" }, h("label", { class: "field-label", for: reasonId }, "Reason (optional)"), reason),
     h("button", { type: "button", class: "btn btn-primary btn-block", onClick: apply }, "Apply change"),
@@ -234,11 +288,15 @@ function substitutionSection(ctx) {
         const key = `${sl.dayId}:${sl.slotIndex}`;
         const original = sl.originalExerciseId || sl.exerciseId;
         const candidates = all.filter((e) => e.id !== original && ((sl.tier === "T1" || sl.tier === "T2") ? e.type !== "bodyweight" : true));
+        // Suggested swaps (program.json `alternatives`) go first.
+        const alts = exerciseOf(ctx, original).alternatives || [];
+        const rank = (e) => { const i = alts.indexOf(e.id); return i === -1 ? alts.length : i; };
+        const ordered = candidates.map((e, i) => ({ e, i })).sort((a, b) => rank(a.e) - rank(b.e) || a.i - b.i).map(({ e }) => e);
         return selectField({
           label: `${sl.label || sl.tier} · ${exerciseOf(ctx, original).name}`,
           value: subs[key] || "",
           options: [{ value: "", label: `${exerciseOf(ctx, original).name} (default)` },
-            ...candidates.map((e) => ({ value: e.id, label: e.name }))],
+            ...ordered.map((e) => ({ value: e.id, label: alts.includes(e.id) ? `${e.name} (suggested)` : e.name }))],
           onChange: (v) => ctx.actions.setSubstitution(sl.dayId, sl.slotIndex, v || null),
         });
       }))),
@@ -368,6 +426,7 @@ export function render(root, ctx) {
     deloadSection(ctx),
     platesSection(ctx),
     timerSection(ctx),
+    exerciseRestSection(ctx),
     overrideSection(ctx),
     substitutionSection(ctx),
     customExerciseSection(ctx),

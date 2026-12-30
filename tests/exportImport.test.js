@@ -97,7 +97,7 @@ function fixtureState() {
       context: { currentWeight: 100, stageStartWeight: 100 },
     }],
     settings: { smallIncrements: true, smallPlates: true, barWeight: 45,
-      rest: { T1: 200, T2: 120, T3: 75, warmup: 60 }, warmupStartsTimer: true, sound: false, vibration: true, deloadEvery: 6 },
+      rest: { T1: 200, T2: 120, T3: 75, warmup: 60 }, restOverrides: { "barbell_curl:T3": 120 }, warmupStartsTimer: true, sound: false, vibration: true, deloadEvery: 6 },
     deload: { remaining: 2, sinceLast: 5, source: "manual" },
   };
 }
@@ -172,9 +172,9 @@ test("rejects JSON that isn't a GZCLP backup", () => {
 });
 
 test("rejects newer schema version with a clear message", () => {
-  const s = { ...fixtureState(), schemaVersion: 3 };
-  const msg = "This backup was made by a newer version of the app (schema 3); this app supports schema 2.";
-  assert.deepEqual(parseBackup(JSON.stringify({ app: "gzclp", exportedAt: T0, schemaVersion: 3, state: s })),
+  const s = { ...fixtureState(), schemaVersion: 4 };
+  const msg = `This backup was made by a newer version of the app (schema 4); this app supports schema ${SCHEMA_VERSION}.`;
+  assert.deepEqual(parseBackup(JSON.stringify({ app: "gzclp", exportedAt: T0, schemaVersion: 4, state: s })),
     { ok: false, error: msg });
   assert.deepEqual(parseBackup(JSON.stringify(s)), { ok: false, error: msg });
 });
@@ -214,4 +214,18 @@ test("import of a hand-edited backup missing slot.warmups normalises to []", () 
   assert.equal(r.ok, true, r.error);
   assert.deepEqual(r.state.inProgress.slots[0].warmups, []);
   assert.deepEqual(r.state.workouts[0].slots[1].warmups, []);
+});
+
+test("validateState checks settings.restOverrides", () => {
+  const ok = fixtureState();
+  ok.settings.restOverrides = { "barbell_curl:T3": 120 };
+  assert.deepEqual(validateState(ok).errors, []);
+  const noKey = fixtureState();
+  delete noKey.settings.restOverrides;
+  assert.deepEqual(validateState(noKey).errors, []);
+  const bad = fixtureState();
+  bad.settings.restOverrides = { barbell_curl: 120, "barbell_row:T3": -5 };
+  const errs = validateState(bad).errors.join("\n");
+  assert.match(errs, /settings\.restOverrides\.barbell_curl key must look like/);
+  assert.match(errs, /settings\.restOverrides\["barbell_row:T3"\] must be a number >= 0/);
 });

@@ -10,7 +10,7 @@ Where `docs/SPEC.md` and this file disagree on names or shapes, this file wins.
 - **Stages are 1-based** (1, 2, 3). Tier keys are the strings `"T1"`, `"T2"`, `"T3"`.
 - Logic functions **never mutate their inputs**; they return new objects (deep-clone what you change; `structuredClone` is available in Node 17+ and browsers).
 - Weights are pounds (numbers). `null` weight = "not set yet" (needs prompt) for weighted lifts, or "no weight" for bodyweight lifts.
-- Ids: exercise ids are snake_case strings from `program.json` (`squat`, `bench`, `ohp`, `deadlift`, `lat_pulldown`, `barbell_row`, `barbell_curl`, `hanging_leg_raise`, plus library exercises such as `rdl`). Custom exercise ids are prefixed `custom_`.
+- Ids: exercise ids are snake_case strings from `program.json` (`squat`, `bench`, `ohp`, `deadlift`, `lat_pulldown`, `seated_cable_row`, `barbell_curl`, `hanging_leg_raise`, `v_squat`, `rdl`, plus library exercises such as `barbell_row` and `leg_press`). Custom exercise ids are prefixed `custom_`.
 
 ## 1. File ownership
 
@@ -43,13 +43,13 @@ Where `docs/SPEC.md` and this file disagree on names or shapes, this file wins.
       "startingWeight": { "T1": 245, "T2": 185 },             // per tier; null = prompt on first use
       "increment": 10,                                          // lb added on success (any tier)
       "smallIncrement": null,                                   // lb used instead when settings.smallIncrements && settings.smallPlates (bench/ohp: 2.5)
-      "warmup": true,                                           // generate warm-ups when used as T1
+      "warmup": true,                                           // generate warm-ups (any tier; machines skip the empty-bar set)
       "plates": true                                            // show plate breakdown
     },
     "hanging_leg_raise": {
-      "id": "hanging_leg_raise", "name": "Hanging leg raise", "type": "bodyweight",
-      "startingWeight": { "T3": null }, "startingRepTarget": 10,
-      "increment": 0, "smallIncrement": null, "warmup": false, "plates": false
+      "id": "hanging_leg_raise", "name": "Hanging leg raise", "type": "machine",   // weighted: dumbbell between the feet
+      "startingWeight": { "T3": null },
+      "increment": 5, "smallIncrement": null, "warmup": false, "plates": false
     },
     "rdl": { "id": "rdl", "name": "Romanian deadlift", "type": "barbell",
       "startingWeight": { "T1": null, "T2": null, "T3": null }, "increment": 10, "smallIncrement": null,
@@ -68,7 +68,7 @@ Where `docs/SPEC.md` and this file disagree on names or shapes, this file wins.
     "barWeight": 45,
     "plates": [45, 35, 25, 15, 10, 5, 2.5],   // gym has 15s (SPEC §5 vectors are tested against the set without 15)
     "smallPlates": [1.25],
-    "deload": { "weightPercent": 0.7, "setsPercent": 0.5, "everyRotations": 6 },
+    "deload": { "weightPercent": 0.7, "setsPercent": 0.5, "everyRotations": 4 },
     "rest": { "T1": 180, "T2": 120, "T3": 75, "warmup": 60 },
     "warmup": [ {"pct":0,"reps":10}, {"pct":0.4,"reps":5}, {"pct":0.6,"reps":3}, {"pct":0.75,"reps":2}, {"pct":0.85,"reps":1} ]
   }
@@ -80,7 +80,7 @@ Where `docs/SPEC.md` and this file disagree on names or shapes, this file wins.
 
 ```js
 State = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   program: {                      // user's modifications to program.json (never edits program.json itself)
     substitutions: { [slotKey]: exerciseId },   // slotKey = `${dayId}:${slotIndex}`, e.g. "B1:1"
     customExercises: { [id]: Exercise }          // same shape as program.json exercises; id starts with "custom_"
@@ -100,7 +100,8 @@ Settings = {
   smallPlates: false,             // add program.defaults.smallPlates (1.25) to the plate set
   barWeight: 45,
   rest: { T1: 180, T2: 120, T3: 75, warmup: 60 },
-  deloadEvery: 6,                 // automatic deload every N rotations; 0 = off
+  deloadEvery: 4,                 // automatic deload every N rotations; 0 = off
+  restOverrides: {},              // { [`${exerciseId}:${tier}`]: seconds } — per-exercise working-set rest; wins over rest[tier]
   warmupStartsTimer: false,
   sound: true,
   vibration: true
@@ -299,14 +300,14 @@ Substitution must never alter the original exercise's lift state or history (tes
 
 ### `src/state/schema.js`
 ```js
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 defaultSettings(programDefaults) -> Settings
 defaultState(programDefaults) -> State        // lifts {} (app calls ensureLifts), rotationIndex 0, workouts [], inProgress null, timer null, pendingDecisions [], program {substitutions:{}, customExercises:{}}
 validateState(obj) -> { ok: boolean, errors: string[] }   // structural validation used by import and load
 ```
 ### `src/state/migrations.js`
 ```js
-migrations: { [fromVersion]: (state) => state }   // migrations[0] upgrades v0 -> v1; migrations[1] adds deload (v1 -> v2)
+migrations: { [fromVersion]: (state) => state }   // migrations[0] upgrades v0 -> v1; migrations[1] v1 -> v2 (RDL slot inserted at A1/A2 index 2: shifts substitution keys and in-progress A-day slots); migrations[2] v2 -> v3 (deload state and setting); v3 is current
 migrate(raw) -> State                              // applies in order up to SCHEMA_VERSION; throws Error("newer schema version N; this app supports M") if raw.schemaVersion > SCHEMA_VERSION; missing schemaVersion = 0
 ```
 v0 (pre-release) = a state object with no `schemaVersion` and no `pendingDecisions`/`timer` fields; v0→v1 adds them with defaults. Include a test proving it.
@@ -393,7 +394,7 @@ actions = {
   dismissSummary(),                             // only allowed when pendingDecisions is empty; navigates to workout
   timerAdjust(deltaSec), timerSkip(),
   setStartingWeight(exerciseId, tier, weight),  // override with reason "starting weight"; refreshes the slot in inProgress
-  updateSettings(patch),                        // shallow merge; `rest` merged one level deep
+  updateSettings(patch),                        // shallow merge; `rest` merged one level deep; `restOverrides` replaced whole
   overrideLift(exerciseId, tier, patch, reason),
   setSubstitution(dayId, slotIndex, exerciseIdOrNull),
   addCustomExercise({ name, type, startingWeight, increment }) -> id,
